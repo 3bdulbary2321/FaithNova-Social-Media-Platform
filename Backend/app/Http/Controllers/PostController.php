@@ -7,6 +7,7 @@ use App\Http\Requests\Post\UpdatePostRequest;
 use App\Http\Resources\PostResource;
 use App\Models\Post;
 use App\Models\PostMedia;
+use App\Services\AiPostModeration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ class PostController extends Controller
             $categoryIdentifier = $request->input('category');
             $query->whereHas('category', function ($q) use ($categoryIdentifier) {
                 $q->where('slug', $categoryIdentifier)
-                  ->orWhere('id', $categoryIdentifier);
+                    ->orWhere('id', $categoryIdentifier);
             });
         }
 
@@ -75,11 +76,11 @@ class PostController extends Controller
         // Check database driver: MySQL/MariaDB natively supports fulltext search
         if (Schema::getConnection()->getDriverName() === 'sqlite') {
             $query->where(function ($q) use ($searchTerm) {
-                $likeTerm = '%' . $searchTerm . '%';
+                $likeTerm = '%'.$searchTerm.'%';
                 $q->where('title', 'like', $likeTerm)
-                  ->orWhere('content', 'like', $likeTerm)
-                  ->orWhere('religious_reference', 'like', $likeTerm)
-                  ->orWhere('scientific_reference', 'like', $likeTerm);
+                    ->orWhere('content', 'like', $likeTerm)
+                    ->orWhere('religious_reference', 'like', $likeTerm)
+                    ->orWhere('scientific_reference', 'like', $likeTerm);
             });
         } else {
             $query->whereFullText(
@@ -111,8 +112,8 @@ class PostController extends Controller
                 $query->with(['user', 'replies.user'])->latest('id');
             },
         ])
-        ->withCount(['comments', 'reactions', 'likes', 'insightfuls'])
-        ->find($id);
+            ->withCount(['comments', 'reactions', 'likes', 'insightfuls'])
+            ->find($id);
 
         if (! $post) {
             return response()->json([
@@ -141,13 +142,19 @@ class PostController extends Controller
     /**
      * Store a newly created post with optional multimedia attachments.
      */
-    public function store(StorePostRequest $request): JsonResponse
+    public function store(StorePostRequest $request, AiPostModeration $aiModeration): JsonResponse
     {
         $validated = $request->validated();
         $user = $request->user();
 
+        // Members may only publish or keep a draft; staff can set any status.
+        $status = $validated['status'] ?? 'published';
+        if (! $user->isModerator() && $status !== 'pending') {
+            $status = 'published';
+        }
+
         // Create post and store media attachments inside a DB Transaction
-        $post = DB::transaction(function () use ($request, $validated, $user) {
+        $post = DB::transaction(function () use ($request, $validated, $user, $status) {
             $post = Post::create([
                 'user_id' => $user->id,
                 'category_id' => $validated['category_id'],
@@ -155,7 +162,7 @@ class PostController extends Controller
                 'content' => $validated['content'],
                 'religious_reference' => $validated['religious_reference'] ?? null,
                 'scientific_reference' => $validated['scientific_reference'] ?? null,
-                'status' => $validated['status'] ?? 'published',
+                'status' => $status,
             ]);
 
             if ($request->hasFile('media')) {
@@ -169,7 +176,7 @@ class PostController extends Controller
                         $mediaType = 'document';
                     }
 
-                    $filename = 'post_' . $post->id . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                    $filename = 'post_'.$post->id.'_'.uniqid().'.'.$file->getClientOriginalExtension();
                     $path = $file->storeAs('posts', $filename, 'public');
 
                     PostMedia::create([
@@ -183,20 +190,23 @@ class PostController extends Controller
             return $post;
         });
 
+        $moderation = $aiModeration->moderate($post);
+
         $post->load(['user', 'category', 'media'])
             ->loadCount(['comments', 'reactions', 'likes', 'insightfuls']);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Post published successfully.',
+            'message' => $this->moderationMessage($moderation, 'Post published successfully.'),
             'data' => new PostResource($post),
+            'moderation' => $this->moderationSummary($moderation),
         ], 201);
     }
 
     /**
      * Update the specified post.
      */
-    public function update(UpdatePostRequest $request, Post $post): JsonResponse
+    public function update(UpdatePostRequest $request, Post $post, AiPostModeration $aiModeration): JsonResponse
     {
         $user = $request->user();
 
@@ -210,8 +220,11 @@ class PostController extends Controller
 
         $validated = $request->validated();
 
-        DB::transaction(function () use ($request, $validated, $post) {
-            $post->update(collect($validated)->except(['media'])->toArray());
+        // Only staff may change a post's status, otherwise an author could republish a post held for review.
+        $attributes = collect($validated)->except($user->isModerator() ? ['media'] : ['media', 'status'])->toArray();
+
+        DB::transaction(function () use ($request, $attributes, $post) {
+            $post->update($attributes);
 
             // Handle additional media uploads if provided
             if ($request->hasFile('media')) {
@@ -225,7 +238,7 @@ class PostController extends Controller
                         $mediaType = 'document';
                     }
 
-                    $filename = 'post_' . $post->id . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                    $filename = 'post_'.$post->id.'_'.uniqid().'.'.$file->getClientOriginalExtension();
                     $path = $file->storeAs('posts', $filename, 'public');
 
                     PostMedia::create([
@@ -237,14 +250,50 @@ class PostController extends Controller
             }
         });
 
+        // Re-check the text when a member edits it, so an approved post cannot be swapped for spam later.
+        $moderation = ['outcome' => 'skipped', 'score' => null, 'reason' => null];
+        if (! $user->isModerator() && $post->wasChanged(['title', 'content', 'category_id', 'religious_reference', 'scientific_reference'])) {
+            $moderation = $aiModeration->moderate($post);
+        }
+
         $post->load(['user', 'category', 'media'])
             ->loadCount(['comments', 'reactions', 'likes', 'insightfuls']);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Post updated successfully.',
+            'message' => $this->moderationMessage($moderation, 'Post updated successfully.'),
             'data' => new PostResource($post),
+            'moderation' => $this->moderationSummary($moderation),
         ]);
+    }
+
+    /**
+     * What to tell the author after the AI check.
+     *
+     * @param  array{outcome: string, score: int|null, reason: string|null}  $moderation
+     */
+    protected function moderationMessage(array $moderation, string $default): string
+    {
+        return match ($moderation['outcome']) {
+            'remove' => 'Your post was not published because it does not follow the community policy. '.$moderation['reason'],
+            'review' => 'Your post was sent to the moderators and will appear once it has been reviewed.',
+            'checking' => 'Your post is being checked against the community policy and will appear in a moment.',
+            default => $default,
+        };
+    }
+
+    /**
+     * The part of the AI verdict the author is allowed to see (never the raw score).
+     *
+     * @param  array{outcome: string, score: int|null, reason: string|null}  $moderation
+     * @return array{outcome: string, reason: string|null}
+     */
+    protected function moderationSummary(array $moderation): array
+    {
+        return [
+            'outcome' => $moderation['outcome'],
+            'reason' => $moderation['outcome'] === 'remove' ? $moderation['reason'] : null,
+        ];
     }
 
     /**

@@ -55,7 +55,7 @@ export default function Notifications() {
         : (
           <div className="card divide-y divide-line">
             {items.map(item => {
-              const isReport = item.kind === 'report';
+              const isReport = item.kind === 'report' || item.kind === 'ai_flag';
               const Icon = isReport ? Flag : Bell;
               return (
                 <div key={item.id} className={`flex gap-3 px-4 py-3.5 ${item.read ? '' : 'bg-accent-soft/40'}`}>
@@ -67,6 +67,9 @@ export default function Notifications() {
                       <span>{item.created_at_human}</span>
                       {isReport && item.data.report_id && (
                         <Link to={`/reports?status=&report=${item.data.report_id}`} onClick={() => !item.read && markRead([item.id])} className="font-semibold text-accent">Review report</Link>
+                      )}
+                      {item.kind === 'ai_flag' && (
+                        <Link to="/ai-moderation" onClick={() => !item.read && markRead([item.id])} className="font-semibold text-accent">{item.data.outcome === 'remove' ? 'See removed post' : 'Make a decision'}</Link>
                       )}
                       {!item.read && <button type="button" className="font-medium hover:text-ink" onClick={() => markRead([item.id])}>Mark read</button>}
                     </div>

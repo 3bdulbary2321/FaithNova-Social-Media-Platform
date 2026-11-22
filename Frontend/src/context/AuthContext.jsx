@@ -248,11 +248,12 @@ export function AuthProvider({ children }) {
     if (!requireAuth()) return { success: false, error: 'Please sign in to continue.' };
     try {
       let createdPost = null;
+      let response = null;
+      // The server runs an AI policy check before answering, so allow longer than the default timeout.
+      const postConfig = { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 45000 };
 
       if (postData instanceof FormData) {
-        const response = await api.post('/posts', postData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        response = await api.post('/posts', postData, postConfig);
         createdPost = normalizePost(response.data.data);
       } else {
         // Build FormData from object
@@ -284,10 +285,18 @@ export function AuthProvider({ children }) {
           });
         }
 
-        const response = await api.post('/posts', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        response = await api.post('/posts', formData, postConfig);
         createdPost = normalizePost(response.data.data);
+      }
+
+      // The AI check removed the post or held it for a moderator: keep it out of the feed and tell the author.
+      const outcome = response?.data?.moderation?.outcome;
+      if (outcome === 'remove') {
+        return { success: false, error: response.data.message };
+      }
+      if (outcome === 'review' || outcome === 'checking') {
+        showToast(response.data.message);
+        return { success: true, post: createdPost, pendingReview: true };
       }
 
       if (createdPost) {

@@ -7,6 +7,7 @@ import Overview from './pages/Overview';
 import Reports from './pages/Reports';
 import UsersPage from './pages/Users';
 import Notifications from './pages/Notifications';
+import AiModeration from './pages/AiModeration';
 
 export default function App() {
   const { user, checking } = useAuth();
@@ -19,6 +20,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Overview />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="ai-moderation" element={<AiModeration />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="*" element={<Navigate to="/" replace />} />

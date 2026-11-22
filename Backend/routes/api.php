@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiModerationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommentController;
@@ -152,6 +153,16 @@ Route::middleware(['auth:sanctum', 'role:admin,moderator'])->prefix('moderation'
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/read', [NotificationController::class, 'markRead']);
     Route::post('/notifications/send', [NotificationController::class, 'send']);
+
+    // AI (Gemini) post moderation: policy, thresholds, flagged posts and final decisions
+    Route::prefix('ai')->group(function () {
+        Route::get('/settings', [AiModerationController::class, 'settings']);
+        Route::put('/settings', [AiModerationController::class, 'updateSettings'])->middleware('role:admin');
+        Route::post('/test', [AiModerationController::class, 'test'])->middleware('throttle:20,1');
+        Route::get('/posts', [AiModerationController::class, 'posts']);
+        Route::post('/posts/{post}/decision', [AiModerationController::class, 'decide']);
+        Route::post('/posts/{post}/rescan', [AiModerationController::class, 'rescan'])->middleware('throttle:30,1');
+    });
 });
 
 // Category Administration (Admin only)

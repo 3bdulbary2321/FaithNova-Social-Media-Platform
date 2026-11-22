@@ -36,6 +36,11 @@ class PostResource extends JsonResource
             'religious_reference' => $this->religious_reference,
             'scientific_reference' => $this->scientific_reference,
             'status' => $this->status,
+            $this->mergeWhen((bool) $currentUser?->isModerator(), fn () => [
+                'ai_score' => $this->ai_score,
+                'ai_reason' => $this->ai_reason,
+                'ai_checked_at' => $this->ai_checked_at?->toISOString(),
+            ]),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
             'author' => new UserResource($this->whenLoaded('user')),

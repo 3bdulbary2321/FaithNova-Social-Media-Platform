@@ -45,4 +45,16 @@ export const moderation = {
   sendNotification: body => api.post('/moderation/notifications/send', body).then(r => r.data),
 };
 
+/** Gemini calls can take a few seconds, so these requests get a longer timeout. */
+const AI_TIMEOUT = 45000;
+
+export const ai = {
+  settings: () => api.get('/moderation/ai/settings').then(r => r.data.data),
+  saveSettings: body => api.put('/moderation/ai/settings', body).then(r => r.data),
+  test: body => api.post('/moderation/ai/test', body, { timeout: AI_TIMEOUT }).then(r => r.data.data),
+  posts: params => api.get('/moderation/ai/posts', { params }).then(r => r.data),
+  decide: (id, body) => api.post(`/moderation/ai/posts/${id}/decision`, body).then(r => r.data),
+  rescan: id => api.post(`/moderation/ai/posts/${id}/rescan`, null, { timeout: AI_TIMEOUT }).then(r => r.data),
+};
+
 export default api;

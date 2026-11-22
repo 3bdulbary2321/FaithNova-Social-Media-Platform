@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
 {
@@ -26,6 +27,33 @@ class Post extends Model
         'scientific_reference',
         'status',
     ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'ai_score' => 'integer',
+            'ai_checked_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Delete the post together with any uploaded media files on the public disk.
+     */
+    public function deleteWithMedia(): void
+    {
+        foreach ($this->media as $mediaItem) {
+            if (! str_starts_with($mediaItem->file_path, 'http://') && ! str_starts_with($mediaItem->file_path, 'https://')) {
+                Storage::disk('public')->delete($mediaItem->file_path);
+            }
+        }
+
+        $this->delete();
+    }
 
     /**
      * Get the author of the post.
