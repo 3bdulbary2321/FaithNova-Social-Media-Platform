@@ -8,7 +8,7 @@ export function normalizePost(post) {
   const authorData = post.author || {};
   const authorName = authorData.name || 'FaithNova Scholar';
   const authorHandle = authorData.username ? `@${authorData.username}` : (authorData.handle || '@scholar');
-  const authorAvatar = authorData.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=250&auto=format&fit=crop&q=80';
+  const authorAvatar = authorData.avatar || '';
   const authorRole = authorData.role || 'user';
   
   let roleBadge = authorData.roleBadge || 'Scholar Fellow';
@@ -151,7 +151,7 @@ export function normalizeComment(c) {
 
   const author = c.author || {};
   const authorName = typeof author === 'string' ? author : (author.name || 'Scholar Member');
-  const authorAvatar = typeof author === 'object' ? (author.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=250&auto=format&fit=crop&q=80') : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=250&auto=format&fit=crop&q=80';
+  const authorAvatar = typeof author === 'object' ? (author.avatar || '') : '';
 
   const replies = (c.replies || c.children || []).map(r => normalizeComment(r));
 
@@ -195,7 +195,7 @@ export function normalizeUser(rawUser) {
     institution: rawUser.institution || (rawUser.bio ? rawUser.bio.slice(0, 45) : 'FaithNova Academic Fellowship'),
     department: rawUser.department || 'Comparative Hermeneutics & Empirical Sciences',
     email: rawUser.email || '',
-    avatar: rawUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=250&auto=format&fit=crop&q=80',
+    avatar: rawUser.avatar || '',
     coverBanner: rawUser.coverBanner || 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1400&auto=format&fit=crop&q=80',
     bio: rawUser.bio || 'Interdisciplinary researcher investigating the intersections of sacred wisdom and empirical discoveries.',
     reputation: rawUser.reputation || (rawUser.reactions_count ? rawUser.reactions_count * 15 : 1200),

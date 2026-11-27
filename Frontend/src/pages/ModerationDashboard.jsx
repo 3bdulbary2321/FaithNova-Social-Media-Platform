@@ -22,6 +22,7 @@ import {
 import { initialPendingPosts, initialReportedContent } from '../mockData/moderationData';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
+import Avatar from '../components/Avatar';
 
 export default function ModerationDashboard() {
   const { addPost, showToast } = useAuth();
@@ -60,7 +61,7 @@ export default function ModerationDashboard() {
               category: p.category?.name || 'Cosmology',
               author: {
                 name: p.author?.name || 'Scholar Fellow',
-                avatar: p.author?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+                avatar: p.author?.avatar || '',
                 roleBadge: p.author?.role === 'admin' ? 'Curator' : 'Astrophysicist',
                 institution: p.author?.bio || 'Academic Fellowship',
               },
@@ -313,9 +314,9 @@ export default function ModerationDashboard() {
                 {/* Author row */}
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-3">
-                    <img
+                    <Avatar
                       src={item.author.avatar}
-                      alt={item.author.name}
+                      name={item.author.name}
                       className="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
                     />
                     <div>

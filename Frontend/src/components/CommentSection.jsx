@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ReportModal from './ReportModal';
+import Avatar from './Avatar';
 
 // Recursive / Nested Single Comment Item Component
 function CommentItem({ 
@@ -78,9 +79,9 @@ function CommentItem({
         {/* Comment Header */}
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <img
+            <Avatar
               src={comment.author.avatar}
-              alt={comment.author.name}
+              name={comment.author.name}
               className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1 ring-amber-400/50 flex-shrink-0"
             />
             <div className="min-w-0">
@@ -170,9 +171,9 @@ function CommentItem({
         {isReplying && isAuthenticated && (
           <form onSubmit={handleReplySubmit} className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 animate-in fade-in">
             <div className="flex items-start gap-2.5">
-              <img
-                src={user.avatar || undefined}
-                alt={user.name}
+              <Avatar
+                src={user.avatar}
+                name={user.name}
                 className="w-7 h-7 rounded-full object-cover ring-1 ring-amber-400 flex-shrink-0 mt-0.5"
               />
               <div className="flex-1 min-w-0 space-y-2">
@@ -319,9 +320,9 @@ export default function CommentSection({ comments = [], onAddComment }) {
 
         <form onSubmit={handleTopLevelSubmit} className="space-y-3">
           <div className="flex items-start gap-3">
-            <img
-              src={user.avatar || undefined}
-              alt={user.name}
+            <Avatar
+              src={user.avatar}
+              name={user.name}
               className="w-9 h-9 rounded-full object-cover ring-2 ring-amber-400 flex-shrink-0"
             />
             <textarea
