@@ -34,7 +34,7 @@ export function AuthProvider({ children }) {
 
   const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
   const openAuthDialog = useCallback(() => setIsAuthDialogOpen(true), []);
-  const closeAuthDialog = () => setIsAuthDialogOpen(false);
+  const closeAuthDialog = useCallback(() => setIsAuthDialogOpen(false), []);
 
   const isAuthenticated = Boolean(token && user?.id);
   const requireAuth = () => {
@@ -48,7 +48,6 @@ export function AuthProvider({ children }) {
       setToken(null); setUser(guestUser); setBookmarkedIds([]); setNotifications([]);
       setIsCreateModalOpen(false);
     };
-    const expired = () => { resetSession(); openAuthDialog(); };
     const sync = event => {
       if (event.key === 'faithnova_token' || event.key === null) {
         const stored = localStorage.getItem('faithnova_token');
@@ -56,13 +55,15 @@ export function AuthProvider({ children }) {
         else setToken(stored);
       }
     };
-    window.addEventListener('faithnova_auth_expired', expired);
+    // A stored token the server no longer accepts: quietly continue as a guest. The sign-in prompt only
+    // appears when the guest actually tries to do something that needs an account.
+    window.addEventListener('faithnova_auth_expired', resetSession);
     window.addEventListener('storage', sync);
     return () => {
-      window.removeEventListener('faithnova_auth_expired', expired);
+      window.removeEventListener('faithnova_auth_expired', resetSession);
       window.removeEventListener('storage', sync);
     };
-  }, [openAuthDialog]);
+  }, []);
 
   const unreadCount = notifications.filter((n) => n.isUnread).length;
 

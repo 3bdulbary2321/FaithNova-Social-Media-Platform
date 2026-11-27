@@ -1,11 +1,15 @@
 import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, ArrowUpRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import GoogleSignIn from './GoogleSignIn';
 
-export default function AuthForm({ initialMode = 'login', onSuccess }) {
+/**
+ * The email/Google sign-in or registration form. Switching between the two moves between the /login and /register pages.
+ */
+export default function AuthForm({ mode = 'login', onSuccess }) {
   const { login, register } = useAuth();
-  const [mode, setMode] = useState(initialMode);
+  const location = useLocation();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +38,7 @@ export default function AuthForm({ initialMode = 'login', onSuccess }) {
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="button primary" disabled={busy}>{busy ? 'Please wait…' : registering ? 'Create account' : 'Sign in with email'}<ArrowUpRight size={17} /></button>
     </form>
-    <p className="auth-switch">{registering ? 'Already have an account?' : 'New to FaithNova?'} <button type="button" className="text-button" disabled={busy} onClick={() => { setMode(registering ? 'login' : 'register'); setError(''); }}>{registering ? 'Sign in' : 'Create an account'}</button></p>
+    <p className="auth-switch">{registering ? 'Already have an account?' : 'New to FaithNova?'} <Link to={registering ? '/login' : '/register'} state={location.state} replace>{registering ? 'Log in' : 'Create an account'}</Link></p>
     <p className="auth-session-note">You’ll stay signed in on this browser until you sign out.</p>
   </div>;
 }

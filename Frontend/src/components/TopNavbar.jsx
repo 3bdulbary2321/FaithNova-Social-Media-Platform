@@ -1,14 +1,15 @@
 import Avatar from './Avatar';
 import { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Orbit, Search, Bell, Sun, Moon, Menu, X, Plus, User, Bookmark, LogOut } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Orbit, Search, Bell, Sun, Moon, Menu, X, Plus, User, Bookmark, LogOut, LogIn } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
 export default function TopNavbar({ onToggleMobileNav, isMobileNavOpen }) {
   const { isDark, toggleTheme } = useTheme();
-  const { user, notifications, unreadCount, markAllNotificationsAsRead, openCreateModal, logout, isAuthenticated, requireAuth, openAuthDialog } = useAuth();
+  const { user, notifications, unreadCount, markAllNotificationsAsRead, openCreateModal, logout, isAuthenticated, requireAuth } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get('q') || '');
   const [popover, setPopover] = useState(null);
@@ -41,9 +42,11 @@ export default function TopNavbar({ onToggleMobileNav, isMobileNavOpen }) {
           <div className="popover-anchor"><button className="icon-button notification-button" onClick={() => { if (requireAuth()) setPopover(popover === 'notifications' ? null : 'notifications'); }} aria-label={`Notifications, ${unreadCount} unread`} aria-expanded={popover === 'notifications'}><Bell size={19} />{unreadCount > 0 && <span className="notification-dot" />}</button>
             {popover === 'notifications' && <section className="popover notifications-panel" aria-label="Notifications"><div className="popover-heading"><h2>Notifications</h2><button className="text-button" onClick={markAllNotificationsAsRead}>Mark all read</button></div><div className="notification-list">{notifications.map(item => <div className={`notification-item ${item.isUnread ? 'unread' : ''}`} key={item.id}><Avatar src={item.actor.avatar} name={item.actor.name} /><div><p><strong>{item.actor.name}</strong> {item.actionText} “{item.targetTitle}”</p><small>{item.time}</small></div></div>)}</div></section>}
           </div>
-          <div className="popover-anchor"><button className="icon-button account-button" aria-label="Account menu" aria-expanded={popover === 'profile'} onClick={() => setPopover(popover === 'profile' ? null : 'profile')}>{isAuthenticated ? <Avatar src={user.avatar} name={user.name} /> : <User size={20} />}</button>
-            {popover === 'profile' && <div className="popover account-panel"><p className="eyebrow">{isAuthenticated ? user.name : 'Welcome to FaithNova'}</p><Link to="/profile" onClick={() => setPopover(null)}><User size={17} />Your profile</Link><Link to="/saved" onClick={() => setPopover(null)}><Bookmark size={17} />Saved posts</Link>{isAuthenticated ? <button onClick={() => { logout(); setPopover(null); }}><LogOut size={17} />Sign out</button> : <button onClick={() => { setPopover(null); openAuthDialog(); }}><LogOut size={17} />Sign in / Create account</button>}</div>}
-          </div>
+          {isAuthenticated
+            ? <div className="popover-anchor"><button className="icon-button account-button" aria-label="Account menu" aria-expanded={popover === 'profile'} onClick={() => setPopover(popover === 'profile' ? null : 'profile')}><Avatar src={user.avatar} name={user.name} /></button>
+              {popover === 'profile' && <div className="popover account-panel"><p className="eyebrow">{user.name}</p><Link to="/profile" onClick={() => setPopover(null)}><User size={17} />Your profile</Link><Link to="/saved" onClick={() => setPopover(null)}><Bookmark size={17} />Saved posts</Link><button onClick={() => { logout(); setPopover(null); }}><LogOut size={17} />Sign out</button></div>}
+            </div>
+            : <Link to="/login" state={{ from: location }} className="button primary topbar-login"><LogIn size={17} />Log in</Link>}
         </div>
       </div>
     </header>

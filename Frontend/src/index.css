@@ -81,6 +81,7 @@ svg { flex-shrink: 0; }
 .notification-button { position: relative; }
 .notification-dot { position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border: 2px solid var(--surface); background: var(--accent); border-radius: 50%; }
 .account-button { border: 1px solid var(--line); border-radius: 50%; margin-left: 5px; }
+.topbar-login { margin-left: 5px; white-space: nowrap; min-height: 38px; padding: 8px 15px; }
 .account-button .avatar { width: 32px; height: 32px; }
 .popover-anchor { position: relative; }
 .popover { position: absolute; top: calc(100% + 16px); right: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; box-shadow: 0 16px 60px #10102525; overflow: hidden; }
@@ -361,8 +362,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .auth-values { display: flex; align-items: center; gap: 15px; border-top: 1px solid var(--line); margin-top: 40px; padding-top: 25px; font-size: 12px; color: var(--accent); }
 .auth-story > small { color: var(--muted); font-size: 12px; }
 .auth-main { padding: 30px 40px; }
-.auth-top { display: flex; justify-content: space-between; align-items: center; }
-.auth-top > a { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.auth-top { display: flex; justify-content: flex-end; align-items: center; }
 .auth-form-container { max-width: 380px; margin: 72px auto 35px; }
 .auth-form-container h2 { font-family: var(--font-heading); font-size: 36px; margin-top: 12px; letter-spacing: -1px; }
 .auth-form-container > p:not(.eyebrow):not(.auth-switch) { color: var(--muted); font-size: 13px; margin: 8px 0 28px; }
@@ -433,6 +433,8 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 
 .auth-options { display: grid; gap: 16px; }
+.auth-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.auth-choice .button { min-height: 46px; font-size: 13px; }
 .auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
 .auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--line); }
 .google-sign-in { display: grid; justify-items: center; gap: 8px; }

@@ -1,12 +1,14 @@
-import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+/**
+ * Pages that only make sense with an account. Guests are sent to the login page and come back here afterwards.
+ */
 export default function RequireSession({ children, staff = false }) {
-  const { isAuthenticated, isLoadingAuth, openAuthDialog, user } = useAuth();
-  useEffect(() => { if (!isLoadingAuth && !isAuthenticated) openAuthDialog(); }, [isLoadingAuth, isAuthenticated, openAuthDialog]);
+  const { isAuthenticated, isLoadingAuth, user } = useAuth();
+  const location = useLocation();
   if (isLoadingAuth) return <p role="status">Restoring your session…</p>;
-  if (!isAuthenticated) return <div className="empty-state"><h1>Sign in to continue</h1><p>Your account keeps your contributions and saved posts together.</p><button className="button primary" onClick={openAuthDialog}>Sign in / Create account</button><Link to="/" className="back-link">Continue browsing</Link></div>;
+  if (!isAuthenticated) return <Navigate to="/login" state={{ from: location }} replace />;
   if (staff && !['admin', 'moderator'].includes(user.rawRole)) return <div className="empty-state"><h1>Staff access required</h1><Link to="/">Back to community</Link></div>;
   return children;
 }
