@@ -91,6 +91,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Profile Management (Supports multipart file uploads for avatar)
     Route::match(['post', 'put'], '/user/profile', [UserController::class, 'updateProfile']);
 
+    // Welcome slides shown once after joining (name, username, field, interests, photo...)
+    Route::post('/user/onboarding', [UserController::class, 'completeOnboarding']);
+
     // Post Authoring & Management
     Route::post('/posts', [PostController::class, 'store']);
     Route::match(['post', 'put'], '/posts/{post}', [PostController::class, 'update']);

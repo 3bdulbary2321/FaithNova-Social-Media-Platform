@@ -21,8 +21,19 @@ function postTime(post) {
   return Date.now() - Number(match[1]) * multiplier * 60000;
 }
 
-export function filterFeed(posts, { category = 'All', query = '', sort = 'latest', topic, savedIds = null } = {}) {
+/**
+ * Filter and order the feed. The 'for-you' sort lists posts from the member's chosen disciplines first, newest first within each group.
+ */
+export function filterFeed(posts, { category = 'All', query = '', sort = 'latest', topic, savedIds = null, interests = [] } = {}) {
   const q = query.trim().toLowerCase();
+  const interesting = new Set(interests.map(name => name.toLowerCase()));
+  const interestRank = post => (interesting.has(post.category.toLowerCase()) ? 0 : 1);
+  const compare = (a, b) => {
+    if (sort === 'insightful') return b.stats.insightfuls - a.stats.insightfuls;
+    if (sort === 'popular') return b.stats.likes - a.stats.likes;
+    if (sort === 'for-you' && interestRank(a) !== interestRank(b)) return interestRank(a) - interestRank(b);
+    return postTime(b) - postTime(a);
+  };
   return posts.filter(post => {
     const name = post.category.toLowerCase();
     if (savedIds && !savedIds.some(id => String(id) === String(post.id))) return false;
@@ -30,5 +41,5 @@ export function filterFeed(posts, { category = 'All', query = '', sort = 'latest
     if (topic && !(TOPIC_CATEGORIES[topic] || [topic.replaceAll('-', ' ')]).includes(name)) return false;
     const text = [post.title, post.content, post.author.name, ...post.tags, post.religiousReference?.source, post.scientificReference?.citation].filter(Boolean).join(' ').toLowerCase();
     return !q || text.includes(q);
-  }).sort((a, b) => sort === 'insightful' ? b.stats.insightfuls - a.stats.insightfuls : sort === 'popular' ? b.stats.likes - a.stats.likes : postTime(b) - postTime(a));
+  }).sort(compare);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import TopNavbar from '../components/TopNavbar';
 import LeftSidebar from '../components/LeftSidebar';
 import RightSidebar from '../components/RightSidebar';
@@ -10,8 +10,9 @@ import { useAuth } from '../context/AuthContext';
 
 export default function MainLayout() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const { isCreateModalOpen, closeCreateModal, toastMessage } = useAuth();
-  const { pathname, hash } = useLocation();
+  const { isCreateModalOpen, closeCreateModal, toastMessage, isAuthenticated, user } = useAuth();
+  const location = useLocation();
+  const { pathname, hash } = location;
   const drawerRef = useRef(null);
   const widePage = /\/(profile|moderation|peer-review)/.test(pathname);
   useEffect(() => { setIsMobileNavOpen(false); if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
@@ -19,6 +20,8 @@ export default function MainLayout() {
     if (isMobileNavOpen) drawerRef.current?.showModal();
     else drawerRef.current?.close();
   }, [isMobileNavOpen]);
+  // New members answer the welcome slides before using the platform, then return to where they were going.
+  if (isAuthenticated && user.needsOnboarding) return <Navigate to="/welcome" state={{ from: location }} replace />;
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">Skip to content</a>

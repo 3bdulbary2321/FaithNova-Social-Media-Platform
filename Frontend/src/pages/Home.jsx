@@ -9,16 +9,18 @@ import { topics } from '../mockData/topics';
 import { filterFeed } from '../utils/feed';
 
 export default function Home() {
-  const { posts, bookmarkedIds, isLoadingPosts } = useAuth();
+  const { posts, bookmarkedIds, isLoadingPosts, user } = useAuth();
   const { slug } = useParams();
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
+  const interestNames = useMemo(() => (user.interests || []).map(category => category.name), [user.interests]);
+  const hasInterests = interestNames.length > 0;
   const selectedCategory = params.get('category') || 'All';
   const searchQuery = params.get('q') || '';
-  const sortBy = params.get('sort') || 'latest';
+  const sortBy = params.get('sort') || (hasInterests ? 'for-you' : 'latest');
   const saved = pathname === '/saved';
   const topic = topics.find(item => item.slug === slug);
-  const filteredPosts = useMemo(() => filterFeed(posts, { category: selectedCategory, query: searchQuery, sort: sortBy, topic: slug, savedIds: saved ? bookmarkedIds : null }), [posts, selectedCategory, searchQuery, sortBy, slug, saved, bookmarkedIds]);
+  const filteredPosts = useMemo(() => filterFeed(posts, { category: selectedCategory, query: searchQuery, sort: sortBy, topic: slug, savedIds: saved ? bookmarkedIds : null, interests: interestNames }), [posts, selectedCategory, searchQuery, sortBy, slug, saved, bookmarkedIds, interestNames]);
   const updateFilter = (key, value) => {
     const next = new URLSearchParams(params);
     if (!value || value === 'All') next.delete(key); else next.set(key, value);
@@ -32,7 +34,7 @@ export default function Home() {
       {!saved && !topic && !searchQuery && <section className="welcome-banner"><div><span className="eyebrow">Where ideas come together</span><h2>Big questions.<br /><em>Thoughtful conversations.</em></h2><p>Discover new connections between what we know and what we believe.</p><Link to="/topics/astronomy-cosmology">Explore a discipline <ArrowUpRight size={16} /></Link></div><div className="orbital-art" aria-hidden="true"><span className="orbit orbit-one" /><span className="orbit orbit-two" /><span className="orbit orbit-three" /><span className="orbit-core"><BookOpen size={28} strokeWidth={1.3} /></span><span className="orbital-star">✦</span></div></section>}
       {!saved && !searchQuery && <CreatePostTrigger />}
       <section aria-label="Discussions" className="feed-section">
-        <div className="feed-toolbar"><h2>{saved ? 'Your collection' : 'Discover discussions'}<span>{filteredPosts.length}</span></h2><label className="sort-control"><span>Sort by</span><select aria-label="Sort discussions" value={sortBy} onChange={event => updateFilter('sort', event.target.value)}><option value="latest">Latest</option><option value="insightful">Most insightful</option><option value="popular">Most liked</option></select></label></div>
+        <div className="feed-toolbar"><h2>{saved ? 'Your collection' : 'Discover discussions'}<span>{filteredPosts.length}</span></h2><label className="sort-control"><span>Sort by</span><select aria-label="Sort discussions" value={sortBy} onChange={event => updateFilter('sort', event.target.value)}>{hasInterests && <option value="for-you">For you</option>}<option value="latest">Latest</option><option value="insightful">Most insightful</option><option value="popular">Most liked</option></select></label></div>
         {!topic && <CategoryPills selectedCategory={selectedCategory} onSelectCategory={category => updateFilter('category', category)} />}
         {hasFilters && <div className="active-filters"><span>{filteredPosts.length} {filteredPosts.length === 1 ? 'result' : 'results'}{searchQuery ? ` for “${searchQuery}”` : ''}{selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}</span><button onClick={resetFilters}>Clear filters <X size={14} /></button></div>}
         {isLoadingPosts && <p className="loading-label" role="status">Refreshing discussions…</p>}

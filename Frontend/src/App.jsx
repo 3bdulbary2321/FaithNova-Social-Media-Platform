@@ -8,6 +8,7 @@ import MainLayout from './layouts/MainLayout';
 import Home from './pages/Home';
 import PostDetail from './pages/PostDetail';
 import AuthPage from './pages/AuthPage';
+import Onboarding from './pages/Onboarding';
 import UserProfile from './pages/UserProfile';
 import ModerationDashboard from './pages/ModerationDashboard';
 
@@ -22,6 +23,9 @@ export default function App() {
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/login" element={<AuthPage />} />
             <Route path="/register" element={<AuthPage />} />
+
+            {/* Welcome slides shown once to new members */}
+            <Route path="/welcome" element={<Onboarding />} />
 
             {/* Main Application with 3-Column Academic Layout */}
             <Route path="/" element={<MainLayout />}>

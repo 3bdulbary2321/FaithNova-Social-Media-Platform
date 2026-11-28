@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\User\CompleteOnboardingRequest;
 use App\Http\Requests\User\UpdateProfileRequest;
 use App\Http\Resources\PostResource;
 use App\Http\Resources\UserResource;
 use App\Models\Reaction;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
@@ -64,19 +67,8 @@ class UserController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        // Handle avatar upload / replacement
         if ($request->hasFile('avatar')) {
-            $file = $request->file('avatar');
-
-            // Delete old avatar from disk if it was stored locally
-            if ($user->avatar && ! str_starts_with($user->avatar, 'http://') && ! str_starts_with($user->avatar, 'https://')) {
-                Storage::disk('public')->delete($user->avatar);
-            }
-
-            // Store new avatar in public disk under 'avatars/'
-            $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            $path = $file->storeAs('avatars', $filename, 'public');
-            $user->avatar = $path;
+            $this->replaceAvatar($user, $request->file('avatar'));
         }
 
         if (isset($validated['name'])) {
@@ -94,5 +86,51 @@ class UserController extends Controller
             'message' => 'Profile updated successfully.',
             'user' => new UserResource($user),
         ]);
+    }
+
+    /**
+     * Save the answers a new member gives on the welcome slides and mark onboarding as done.
+     */
+    public function completeOnboarding(CompleteOnboardingRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($request, $user, $validated) {
+            if ($request->hasFile('avatar')) {
+                $this->replaceAvatar($user, $request->file('avatar'));
+            }
+
+            $user->fill([
+                'name' => $validated['name'],
+                'username' => $validated['username'],
+                'institution' => $validated['institution'] ?? null,
+                'referral_source' => $validated['referral_source'] ?? null,
+                'bio' => $validated['bio'] ?? $user->bio,
+            ]);
+            $user->onboarded_at ??= now();
+            $user->save();
+
+            $user->interests()->sync($validated['interests']);
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Welcome to FaithNova!',
+            'user' => new UserResource($user->load('interests')->loadCount(['posts', 'comments', 'reactions'])),
+        ]);
+    }
+
+    /**
+     * Store a newly uploaded avatar on the public disk, removing the previous local file.
+     */
+    protected function replaceAvatar(User $user, UploadedFile $file): void
+    {
+        if ($user->avatar && ! str_starts_with($user->avatar, 'http://') && ! str_starts_with($user->avatar, 'https://')) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+
+        $filename = 'avatar_'.$user->id.'_'.time().'.'.$file->getClientOriginalExtension();
+        $user->avatar = $file->storeAs('avatars', $filename, 'public');
     }
 }

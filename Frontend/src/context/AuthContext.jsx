@@ -244,6 +244,26 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Save the welcome-slide answers (name, username, field, interests, institution, referral, photo, bio)
+  const completeOnboarding = async (formData) => {
+    try {
+      const response = await api.post('/user/onboarding', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const updatedUser = normalizeUser(response.data.user);
+      setUser(updatedUser);
+      localStorage.setItem('faithnova_user', JSON.stringify(updatedUser));
+      showToast(`Welcome to FaithNova, ${updatedUser.name}!`);
+      return { success: true, user: updatedUser };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.message || 'We couldn’t save your answers. Please try again.',
+        validationErrors: error.response?.data?.errors || {},
+      };
+    }
+  };
+
   // Add new post (supports multipart file uploads)
   const addPost = async (postData) => {
     if (!requireAuth()) return { success: false, error: 'Please sign in to continue.' };
@@ -372,6 +392,7 @@ export function AuthProvider({ children }) {
         register,
         logout,
         updateProfile,
+        completeOnboarding,
         notifications,
         unreadCount,
         markAllNotificationsAsRead,

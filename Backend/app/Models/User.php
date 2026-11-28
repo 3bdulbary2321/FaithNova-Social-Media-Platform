@@ -18,6 +18,21 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
+     * The answers a member can give to "How did you hear about FaithNova?" during onboarding.
+     *
+     * @var list<string>
+     */
+    public const REFERRAL_SOURCES = [
+        'friend',
+        'search',
+        'social_media',
+        'university',
+        'religious_community',
+        'event',
+        'other',
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -29,6 +44,8 @@ class User extends Authenticatable
         'password',
         'avatar',
         'bio',
+        'institution',
+        'referral_source',
         'role',
     ];
 
@@ -54,7 +71,24 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'blocked_at' => 'datetime',
+            'onboarded_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the disciplines the member chose to follow in their feed.
+     */
+    public function interests(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class)->withTimestamps();
+    }
+
+    /**
+     * Whether the member still has to answer the welcome questions after joining.
+     */
+    public function needsOnboarding(): bool
+    {
+        return $this->onboarded_at === null;
     }
 
     /**

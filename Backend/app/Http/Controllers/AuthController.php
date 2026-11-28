@@ -29,6 +29,7 @@ class AuthController extends Controller
             'email' => strtolower($validated['email']),
             'password' => Hash::make($validated['password']),
             'bio' => $validated['bio'] ?? null,
+            'institution' => $validated['institution'] ?? null,
             'avatar' => $validated['avatar'] ?? null,
             'role' => 'user',
         ]);
@@ -126,7 +127,7 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user()->loadCount(['posts', 'comments', 'reactions']);
+        $user = $request->user()->load('interests')->loadCount(['posts', 'comments', 'reactions']);
 
         return response()->json([
             'status' => 'success',

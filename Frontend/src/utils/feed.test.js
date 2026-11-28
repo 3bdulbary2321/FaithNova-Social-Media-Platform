@@ -32,3 +32,7 @@ test('sorts by recency, insightful reactions, and likes', () => {
 test('uses API creation dates for chronological sorting', () => {
   assert.deepEqual(ids(filterFeed([{ ...posts[0], created_at: '2026-10-01T10:00:00Z' }, { ...posts[1], created_at: '2026-10-02T10:00:00Z' } ])), [2, 1]);
 });
+test('for-you lists posts from the member’s interests first, newest first in each group', () => {
+  assert.deepEqual(ids(filterFeed(posts, { sort: 'for-you', interests: ['physics'] })), [2, 3, 1]);
+  assert.deepEqual(ids(filterFeed(posts, { sort: 'for-you', interests: [] })), [3, 2, 1]);
+});

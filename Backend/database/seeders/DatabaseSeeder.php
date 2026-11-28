@@ -67,6 +67,7 @@ class DatabaseSeeder extends Seeder
                 'avatar' => 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=250&auto=format&fit=crop&q=80',
                 'bio' => 'Lead System Administrator & Academic Integrity Curator at FaithNova.',
                 'role' => 'admin',
+                'onboarded_at' => now(),
             ]
         );
 
@@ -79,6 +80,7 @@ class DatabaseSeeder extends Seeder
                 'avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=250&auto=format&fit=crop&q=80',
                 'bio' => 'Astrophysicist & Comparative Theologian, University of Oxford. Investigating cosmological contingency models.',
                 'role' => 'moderator',
+                'onboarded_at' => now(),
             ]
         );
 
@@ -91,6 +93,7 @@ class DatabaseSeeder extends Seeder
                 'avatar' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=250&auto=format&fit=crop&q=80',
                 'bio' => 'Astrophysicist at Kavli Institute for Astrophysics and Space Research (MIT).',
                 'role' => 'user',
+                'onboarded_at' => now(),
             ]
         );
 
@@ -103,6 +106,7 @@ class DatabaseSeeder extends Seeder
                 'avatar' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=250&auto=format&fit=crop&q=80',
                 'bio' => 'Biophysicist & Molecular Biologist at University of Cambridge.',
                 'role' => 'user',
+                'onboarded_at' => now(),
             ]
         );
 
@@ -115,6 +119,7 @@ class DatabaseSeeder extends Seeder
                 'avatar' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=250&auto=format&fit=crop&q=80',
                 'bio' => 'Historian of Science & Scholastic Epistemology.',
                 'role' => 'user',
+                'onboarded_at' => now(),
             ]
         );
 

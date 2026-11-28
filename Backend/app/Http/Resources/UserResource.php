@@ -32,6 +32,13 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'avatar' => $avatarUrl,
             'bio' => $this->bio,
+            'institution' => $this->institution,
+            'interests' => $this->whenLoaded('interests', fn () => $this->interests->map(fn ($category) => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+            ])->values()),
+            'needs_onboarding' => $this->onboarded_at === null,
             'role' => $this->role,
             'is_admin' => $this->role === 'admin',
             'is_moderator' => in_array($this->role, ['admin', 'moderator'], true),

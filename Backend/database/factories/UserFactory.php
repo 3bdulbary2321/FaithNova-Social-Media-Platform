@@ -31,8 +31,19 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => 'user',
+            'onboarded_at' => now(),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * A member who has just joined and not yet answered the welcome questions.
+     */
+    public function notOnboarded(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'onboarded_at' => null,
+        ]);
     }
 
     /**

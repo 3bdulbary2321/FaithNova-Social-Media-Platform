@@ -20,7 +20,7 @@ export default function AuthForm({ mode = 'login', onSuccess }) {
     setBusy(true); setError('');
     try {
       const result = registering
-        ? await register({ name: data.get('name').trim(), username: data.get('username').trim(), email: data.get('email').trim(), password: data.get('password'), bio: data.get('institution')?.trim() || '' })
+        ? await register({ name: data.get('name').trim(), username: data.get('username').trim(), email: data.get('email').trim(), password: data.get('password'), institution: data.get('institution')?.trim() || null })
         : await login({ login: data.get('email').trim(), password: data.get('password') });
       if (result.success) onSuccess?.();
       else setError(result.error);

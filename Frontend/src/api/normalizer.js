@@ -195,6 +195,10 @@ export function normalizeUser(rawUser) {
     institution: rawUser.institution || (rawUser.bio ? rawUser.bio.slice(0, 45) : 'FaithNova Academic Fellowship'),
     department: rawUser.department || 'Comparative Hermeneutics & Empirical Sciences',
     email: rawUser.email || '',
+    // Answers from the welcome slides; the raw values are kept so forms are not prefilled with display defaults.
+    needsOnboarding: rawUser.needs_onboarding === true,
+    institutionName: rawUser.institution || '',
+    interests: Array.isArray(rawUser.interests) ? rawUser.interests : [],
     avatar: rawUser.avatar || '',
     coverBanner: rawUser.coverBanner || 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1400&auto=format&fit=crop&q=80',
     bio: rawUser.bio || 'Interdisciplinary researcher investigating the intersections of sacred wisdom and empirical discoveries.',
