@@ -10,6 +10,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class Phase3PostAndCategoryTest extends TestCase
@@ -17,9 +19,13 @@ class Phase3PostAndCategoryTest extends TestCase
     use RefreshDatabase;
 
     protected User $user;
+
     protected User $otherUser;
+
     protected User $admin;
+
     protected User $moderator;
+
     protected Category $category;
 
     protected function setUp(): void
@@ -143,6 +149,44 @@ class Phase3PostAndCategoryTest extends TestCase
     }
 
     /**
+     * Arabic and Kurdish (Sorani and Kurmanji) posts are stored, returned and searchable unchanged.
+     *
+     * @return array<string, array{string, string, string}>
+     */
+    public static function nonEnglishPostProvider(): array
+    {
+        return [
+            'arabic' => ['العلم والإيمان في فهم الكون', 'كيف ينظر العلماء المسلمون إلى نشأة الكون وتوسعه عبر التاريخ؟', 'نشأة'],
+            'kurdish sorani' => ['زانست و باوەڕ لە تێگەیشتنی گەردووندا', 'چۆن زانایان سەیری دروستبوونی گەردوون و فراوانبوونی دەکەن لە مێژوودا؟', 'گەردوون'],
+            'kurdish kurmanji' => ['Zanist û bawerî di têgihîştina gerdûnê de', 'Zanyar çawa li çêbûn û berfirehbûna gerdûnê di dîrokê de dinêrin?', 'gerdûnê'],
+        ];
+    }
+
+    #[DataProvider('nonEnglishPostProvider')]
+    public function test_user_can_publish_and_search_posts_in_arabic_and_kurdish(string $title, string $content, string $searchTerm): void
+    {
+        $response = $this->actingAs($this->user)->postJson('/api/posts', [
+            'category_id' => $this->category->id,
+            'title' => $title,
+            'content' => $content,
+            'religious_reference' => $title,
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.title', $title)
+            ->assertJsonPath('data.content', $content);
+
+        $post = Post::firstWhere('title', $title);
+        $this->assertSame($content, $post->content);
+
+        $post->update(['status' => 'published']);
+
+        $this->getJson('/api/posts/search?q='.urlencode($searchTerm))
+            ->assertStatus(200)
+            ->assertJsonPath('data.data.0.title', $title);
+    }
+
+    /**
      * Test post search with keyword.
      */
     public function test_can_search_posts(): void
@@ -185,7 +229,7 @@ class Phase3PostAndCategoryTest extends TestCase
         ]);
 
         // When viewing as the user who reacted
-        \Laravel\Sanctum\Sanctum::actingAs($this->otherUser);
+        Sanctum::actingAs($this->otherUser);
         $response = $this->getJson("/api/posts/{$post->id}");
 
         $response->assertStatus(200)
@@ -193,7 +237,7 @@ class Phase3PostAndCategoryTest extends TestCase
             ->assertJsonPath('data.stats.insightfuls_count', 1);
 
         // When viewing as a user who hasn't reacted
-        \Laravel\Sanctum\Sanctum::actingAs($this->user);
+        Sanctum::actingAs($this->user);
         $responseUnreacted = $this->getJson("/api/posts/{$post->id}");
         $responseUnreacted->assertStatus(200)
             ->assertJsonPath('data.user_reaction', null);

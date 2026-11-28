@@ -108,7 +108,7 @@ function CommentItem({
         </div>
 
         {/* Comment Body */}
-        <p className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed pl-9 sm:pl-10">
+        <p dir="auto" className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed pl-9 sm:pl-10">
           {comment.text}
         </p>
 
@@ -178,6 +178,7 @@ function CommentItem({
               />
               <div className="flex-1 min-w-0 space-y-2">
                 <textarea
+                  dir="auto"
                   rows={2}
                   autoFocus
                   value={replyText}
@@ -326,6 +327,7 @@ export default function CommentSection({ comments = [], onAddComment }) {
               className="w-9 h-9 rounded-full object-cover ring-2 ring-amber-400 flex-shrink-0"
             />
             <textarea
+              dir="auto"
               rows={3}
               aria-label="Your comment"
               readOnly={!isAuthenticated}
