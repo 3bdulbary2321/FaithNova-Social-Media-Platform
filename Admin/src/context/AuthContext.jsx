@@ -25,9 +25,9 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('admin:signed-out', signOutLocally);
   }, [signOutLocally]);
 
-  const login = async (identifier, password) => {
+  const login = async (email, password) => {
     try {
-      const { data } = await api.post('/auth/login', { login: identifier, password, device_name: 'faithnova_admin' });
+      const { data } = await api.post('/auth/login', { email, password, device_name: 'faithnova_admin' });
       if (!data.user.is_moderator) {
         await api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${data.token}` } }).catch(() => {});
         return { success: false, error: 'This dashboard is only for moderators and administrators.' };

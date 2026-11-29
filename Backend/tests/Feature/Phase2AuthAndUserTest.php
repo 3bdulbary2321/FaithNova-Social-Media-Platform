@@ -11,6 +11,7 @@ use Tests\TestCase;
 class Phase2AuthAndUserTest extends TestCase
 {
     use RefreshDatabase;
+
     /**
      * Test user registration with valid data.
      */
@@ -64,34 +65,28 @@ class Phase2AuthAndUserTest extends TestCase
     }
 
     /**
-     * Test login with email and with username.
+     * Test login with email, and that a username is not accepted as a login identifier.
      */
-    public function test_user_can_login_with_email_or_username(): void
+    public function test_user_can_login_with_email_but_not_username(): void
     {
-        $user = User::factory()->create([
+        User::factory()->create([
             'username' => 'galileo_g',
             'email' => 'galileo@faithnova.com',
             'password' => 'telescope123',
             'role' => 'user',
         ]);
 
-        // Login with email
-        $emailLogin = $this->postJson('/api/auth/login', [
-            'login' => 'galileo@faithnova.com',
+        $this->postJson('/api/auth/login', [
+            'email' => 'Galileo@FaithNova.com',
             'password' => 'telescope123',
-        ]);
-
-        $emailLogin->assertStatus(200)
+        ])->assertStatus(200)
             ->assertJsonStructure(['status', 'token', 'user']);
 
-        // Login with username
-        $userLogin = $this->postJson('/api/auth/login', [
-            'login' => 'galileo_g',
+        $this->postJson('/api/auth/login', [
+            'email' => 'galileo_g',
             'password' => 'telescope123',
-        ]);
-
-        $userLogin->assertStatus(200)
-            ->assertJsonStructure(['status', 'token', 'user']);
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
     }
 
     /**
@@ -100,7 +95,7 @@ class Phase2AuthAndUserTest extends TestCase
     public function test_login_fails_with_invalid_credentials(): void
     {
         $response = $this->postJson('/api/auth/login', [
-            'login' => 'nonexistent@faithnova.com',
+            'email' => 'nonexistent@faithnova.com',
             'password' => 'wrongpassword',
         ]);
 
@@ -132,7 +127,7 @@ class Phase2AuthAndUserTest extends TestCase
         $user = User::factory()->create();
         $token = $user->createToken('test_token')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/auth/logout');
 
         $response->assertStatus(200)

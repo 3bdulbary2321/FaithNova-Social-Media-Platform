@@ -64,7 +64,6 @@ class DatabaseSeeder extends Seeder
                 'name' => 'FaithNova Admin',
                 'username' => 'admin',
                 'password' => Hash::make('password123'),
-                'avatar' => 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=250&auto=format&fit=crop&q=80',
                 'bio' => 'Lead System Administrator & Academic Integrity Curator at FaithNova.',
                 'role' => 'admin',
                 'onboarded_at' => now(),

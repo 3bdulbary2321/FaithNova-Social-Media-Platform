@@ -183,11 +183,11 @@ class ModerationDashboardTest extends TestCase
             ->assertJsonPath('data.block_reason', 'Spam');
 
         $this->assertSame(0, $this->member->tokens()->count());
-        $this->postJson('/api/auth/login', ['login' => $this->member->email, 'password' => 'secret-pass'])->assertForbidden();
+        $this->postJson('/api/auth/login', ['email' => $this->member->email, 'password' => 'secret-pass'])->assertForbidden();
 
         Sanctum::actingAs($this->moderator);
         $this->postJson("/api/moderation/users/{$this->member->id}/unblock")->assertOk()->assertJsonPath('data.is_blocked', false);
-        $this->postJson('/api/auth/login', ['login' => $this->member->email, 'password' => 'secret-pass'])->assertOk();
+        $this->postJson('/api/auth/login', ['email' => $this->member->email, 'password' => 'secret-pass'])->assertOk();
     }
 
     public function test_block_permissions_protect_staff_and_self(): void

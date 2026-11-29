@@ -1,18 +1,19 @@
 import { useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
   const { login } = useAuth();
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async event => {
     event.preventDefault();
     setBusy(true); setError('');
-    const result = await login(identifier.trim(), password);
+    const result = await login(email.trim(), password);
     if (!result.success) { setError(result.error); setBusy(false); }
   };
 
@@ -25,12 +26,19 @@ export default function Login() {
           <p className="text-sm text-muted">Sign in with a moderator or admin account.</p>
         </div>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-muted">Email or username</span>
-          <input className="input" autoComplete="username" value={identifier} onChange={e => setIdentifier(e.target.value)} required />
+          <span className="mb-1.5 block text-xs font-medium text-muted">Email address</span>
+          <input className="input" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-muted">Password</span>
-          <input className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required />
+          <span className="relative block">
+            <input className="input pr-11!" type={passwordVisible ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required />
+            <button type="button" onClick={() => setPasswordVisible(visible => !visible)}
+              className="absolute inset-y-0 right-1.5 my-auto grid size-8 place-items-center rounded-lg text-muted hover:bg-soft hover:text-ink"
+              aria-label={passwordVisible ? 'Hide password' : 'Show password'} title={passwordVisible ? 'Hide password' : 'Show password'}>
+              {passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+          </span>
         </label>
         {error && <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
         <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
