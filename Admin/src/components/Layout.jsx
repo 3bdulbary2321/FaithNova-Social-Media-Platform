@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Bell, BookOpen, Flag, LayoutDashboard, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { moderation, TOKEN_KEY } from '../api/client';
 import { createEcho, emitRealtime } from '../api/realtime';
 import { useLiveRefresh } from '../hooks/useLiveRefresh';
@@ -20,7 +21,7 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const [unread, setUnread] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [toast, setToast] = useState('');
+  const notify = useToast();
 
   const refreshUnread = useCallback(() => {
     moderation.notifications({ unread: 1, per_page: 1 }).then(r => setUnread(r.unread_count)).catch(() => {});
@@ -50,11 +51,6 @@ export default function Layout() {
     return () => echo.disconnect();
   }, [user.id]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 3500);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   const sidebar = (
     <nav className="flex h-full flex-col gap-1 p-4">
@@ -105,10 +101,8 @@ export default function Layout() {
       )}
 
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <Outlet context={{ notify: setToast, refreshUnread }} />
+        <Outlet context={{ notify, refreshUnread }} />
       </main>
-
-      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm font-medium text-canvas shadow-lg">{toast}</div>}
     </div>
   );
 }

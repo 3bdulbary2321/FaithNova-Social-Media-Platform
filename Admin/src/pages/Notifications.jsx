@@ -26,8 +26,14 @@ export default function Notifications() {
   useEffect(() => { load(); }, [load]);
   useLiveRefresh(load, ['notification.created', 'notifications.read']);
 
-  const markRead = async ids => {
-    await moderation.markRead(ids).catch(() => {});
+  /** `quiet` skips the toast when a notification is marked read just because it was opened. */
+  const markRead = async (ids, quiet = false) => {
+    try {
+      await moderation.markRead(ids);
+      if (!quiet) notify(ids ? 'Notification marked as read.' : 'All notifications marked as read.');
+    } catch (failure) {
+      notify(errorMessage(failure, 'Could not mark notifications as read.'), { type: 'error' });
+    }
     load(); refreshUnread();
   };
 
@@ -68,10 +74,10 @@ export default function Notifications() {
                     <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted">
                       <span>{item.created_at_human}</span>
                       {isReport && item.data.report_id && (
-                        <Link to={`/reports?status=&report=${item.data.report_id}`} onClick={() => !item.read && markRead([item.id])} className="font-semibold text-accent">Review report</Link>
+                        <Link to={`/reports?status=&report=${item.data.report_id}`} onClick={() => !item.read && markRead([item.id], true)} className="font-semibold text-accent">Review report</Link>
                       )}
                       {item.kind === 'ai_flag' && (
-                        <Link to="/ai-moderation" onClick={() => !item.read && markRead([item.id])} className="font-semibold text-accent">{item.data.outcome === 'remove' ? 'See removed post' : 'Make a decision'}</Link>
+                        <Link to="/ai-moderation" onClick={() => !item.read && markRead([item.id], true)} className="font-semibold text-accent">{item.data.outcome === 'remove' ? 'See removed post' : 'Make a decision'}</Link>
                       )}
                       {!item.read && <button type="button" className="font-medium hover:text-ink" onClick={() => markRead([item.id])}>Mark read</button>}
                     </div>

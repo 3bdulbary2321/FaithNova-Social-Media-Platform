@@ -104,7 +104,7 @@ export default function Topics() {
   };
   const deleted = topic => {
     setDeleting(null);
-    notify(`Deleted “${topic.name}”.`);
+    notify(`Deleted “${topic.name}”.`, { type: 'info' });
     load();
   };
 

@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { AlertTriangle, Ban, CheckCircle2, RefreshCw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { ai, errorMessage, moderation } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { PageHeader } from '../components/Layout';
 import Avatar from '../components/Avatar';
 import Modal from '../components/Modal';
@@ -91,6 +92,7 @@ function SettingsCard({ settings, canEdit, onSaved, notify }) {
       onSaved(result.data);
     } catch (failure) {
       setError(errorMessage(failure));
+      notify('Could not save the AI settings.', { type: 'error' });
     } finally {
       setBusy(false);
     }
@@ -145,6 +147,7 @@ function SettingsCard({ settings, canEdit, onSaved, notify }) {
 }
 
 function TestCard({ settings }) {
+  const notify = useToast();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
@@ -156,8 +159,10 @@ function TestCard({ settings }) {
     setBusy(true); setError(''); setResult(null);
     try {
       setResult(await ai.test({ title: title || undefined, content }));
+      notify('Policy test finished. See the result below.', { type: 'info' });
     } catch (failure) {
       setError(errorMessage(failure, 'Gemini could not be reached.'));
+      notify('The policy test failed. Gemini could not be reached.', { type: 'error' });
     } finally {
       setBusy(false);
     }
@@ -329,7 +334,7 @@ export default function AiModeration() {
       notify((await ai.rescan(post.id)).message);
       loadPosts();
     } catch (failure) {
-      notify(errorMessage(failure));
+      notify(errorMessage(failure), { type: 'error' });
     } finally {
       setRescanning(null);
     }

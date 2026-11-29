@@ -74,7 +74,7 @@ export default function UsersPage() {
       notify(response.message);
       load();
     } catch (failure) {
-      notify(errorMessage(failure));
+      notify(errorMessage(failure), { type: 'error' });
     }
   };
 
