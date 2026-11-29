@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { 
   ShieldCheck, 
   MessageSquare, 
-  ThumbsUp, 
   Reply, 
   Flag, 
   Send, 
@@ -28,17 +27,9 @@ function CommentItem({
   onReport 
 }) {
   const { user, requireAuth, isAuthenticated } = useAuth();
-  const [likes, setLikes] = useState(comment.likes || 0);
-  const [isLiked, setIsLiked] = useState(comment.isLiked || false);
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [showReplies, setShowReplies] = useState(true);
-
-  const handleLike = () => {
-    if (!requireAuth()) return;
-    setIsLiked(!isLiked);
-    setLikes(prev => (isLiked ? prev - 1 : prev + 1));
-  };
 
   const handleReplySubmit = (e) => {
     e.preventDefault();
@@ -50,16 +41,14 @@ function CommentItem({
       author: {
         name: user.name,
         handle: user.handle,
-        roleBadge: 'Verified Scholar',
-        badgeType: 'science',
+        username: user.username,
+        roleBadge: user.roleBadge,
         institution: user.institution,
         avatar: user.avatar,
-        isVerified: true,
+        isVerified: user.isVerified,
       },
       timestamp: 'Just now',
       text: replyText.trim(),
-      likes: 0,
-      isLiked: false,
       replies: [],
     });
 
@@ -112,23 +101,10 @@ function CommentItem({
           {comment.text}
         </p>
 
-        {/* Action Bar: Like, Reply, Report */}
+        {/* Action Bar: Reply, Report */}
         <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-slate-100 dark:border-slate-800/60 pl-9 sm:pl-10 text-xs">
           <div className="flex items-center gap-3">
             
-            {/* Like */}
-            <button
-              onClick={handleLike}
-              className={`flex items-center gap-1.5 transition-colors ${
-                isLiked
-                  ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                  : 'text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400'
-              }`}
-            >
-              <ThumbsUp className={`w-3.5 h-3.5 ${isLiked ? 'fill-current' : ''}`} />
-              <span className="text-xs font-sans">{likes}</span>
-            </button>
-
             {/* Reply Toggle */}
             <button
               onClick={() => { if (requireAuth()) setIsReplying(!isReplying); }}
@@ -250,16 +226,14 @@ export default function CommentSection({ comments = [], onAddComment }) {
       author: {
         name: user.name,
         handle: user.handle,
-        roleBadge: 'Verified Scholar',
-        badgeType: 'science',
+        username: user.username,
+        roleBadge: user.roleBadge,
         institution: user.institution,
         avatar: user.avatar,
-        isVerified: true,
+        isVerified: user.isVerified,
       },
       timestamp: 'Just now',
       text: newComment.trim(),
-      likes: 0,
-      isLiked: false,
       replies: [],
     };
 

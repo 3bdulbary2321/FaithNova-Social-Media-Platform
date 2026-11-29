@@ -9,18 +9,17 @@ const posts = [
 ];
 const ids = result => result.map(post => post.id);
 
-test('matches topic route aliases to API discipline names', () => {
-  assert.deepEqual(ids(filterFeed(posts, { topic: 'quantum-physics' })), [2]);
-  assert.deepEqual(ids(filterFeed(posts, { topic: 'astronomy-cosmology' })), [3, 1]);
-  assert.deepEqual(filterFeed(posts, { topic: 'sacred-hermeneutics' }), []);
+test('filters a topic page by its API category name', () => {
+  assert.deepEqual(ids(filterFeed(posts, { topic: 'Physics' })), [2]);
+  assert.deepEqual(ids(filterFeed(posts, { topic: 'astronomy' })), [3, 1]);
+  assert.deepEqual(filterFeed(posts, { topic: 'History' }), []);
 });
 test('searches titles, authors, tags, and references without case sensitivity', () => {
   for (const query of ['quantum', ' TARIQ ', '10.1000/example']) assert.deepEqual(ids(filterFeed(posts, { query })), [2]);
   assert.deepEqual(ids(filterFeed(posts, { query: 'cosmology' })), [1]);
 });
-test('combines saved, search, and category filters', () => {
-  assert.deepEqual(ids(filterFeed(posts, { savedIds: ['1', '2'], category: 'Astronomy', query: 'cosmic' })), [1]);
-  assert.deepEqual(filterFeed(posts, { savedIds: [] }), []);
+test('combines search and category filters', () => {
+  assert.deepEqual(ids(filterFeed(posts, { category: 'Astronomy', query: 'cosmic' })), [1]);
   assert.deepEqual(filterFeed(posts, { category: 'Biology' }), []);
 });
 test('sorts by recency, insightful reactions, and likes', () => {

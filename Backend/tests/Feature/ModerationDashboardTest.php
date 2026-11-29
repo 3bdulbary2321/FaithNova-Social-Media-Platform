@@ -93,7 +93,22 @@ class ModerationDashboardTest extends TestCase
         foreach (['top_followed', 'top_posters', 'active_users'] as $list) {
             $this->assertNotContains($this->admin->id, collect($response->json("data.{$list}"))->pluck('id'), "{$list} should not include admins");
         }
-        $response->assertJsonPath('data.top_posters.0.id', $this->member->id);
+        $response->assertJsonPath('data.top_posters.0.id', $this->member->id)
+            ->assertJsonPath('data.stats.total_users_count', 2)
+            ->assertJsonPath('data.stats.new_users_count', 2);
+        $this->assertSame(2, collect($response->json('data.activity'))->sum('users'));
+    }
+
+    public function test_user_directory_counts_only_published_posts(): void
+    {
+        $this->makePost($this->member);
+        $this->makePost($this->member, 'pending');
+        $this->makePost($this->member, 'rejected');
+
+        Sanctum::actingAs($this->moderator);
+        $this->getJson("/api/moderation/users?search={$this->member->username}")
+            ->assertJsonPath('data.data.0.id', $this->member->id)
+            ->assertJsonPath('data.data.0.posts_count', 1);
     }
 
     public function test_submitting_a_report_notifies_staff(): void
@@ -193,12 +208,12 @@ class ModerationDashboardTest extends TestCase
         $this->assertNotContains($this->admin->id, collect($this->getJson('/api/moderation/users?per_page=100')->json('data.data'))->pluck('id'));
     }
 
-    public function test_heartbeat_keeps_a_signed_in_member_listed_as_active(): void
+    public function test_refreshing_notifications_keeps_a_signed_in_member_listed_as_active(): void
     {
         $token = $this->member->createToken('spa');
         $token->accessToken->forceFill(['last_used_at' => now()->subHour()])->save();
 
-        $this->withToken($token->plainTextToken)->postJson('/api/auth/heartbeat')->assertNoContent();
+        $this->withToken($token->plainTextToken)->getJson('/api/notifications')->assertOk();
         $this->app['auth']->forgetGuards();
 
         Sanctum::actingAs($this->moderator);
@@ -208,11 +223,6 @@ class ModerationDashboardTest extends TestCase
         $this->getJson('/api/moderation/overview')
             ->assertJsonPath('data.stats.active_users_count', 1)
             ->assertJsonPath('data.active_users.0.id', $this->member->id);
-    }
-
-    public function test_heartbeat_requires_authentication(): void
-    {
-        $this->postJson('/api/auth/heartbeat')->assertUnauthorized();
     }
 
     public function test_blocking_revokes_tokens_and_prevents_login_until_unblocked(): void

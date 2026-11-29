@@ -64,7 +64,7 @@ export default function Overview() {
     <>
       <PageHeader
         title="Overview"
-        subtitle="Community health at a glance. Refreshes every minute."
+        subtitle="Community health at a glance. Refreshes every 30 seconds."
         actions={<>
           <div className="flex rounded-xl border border-line bg-surface p-0.5">
             {RANGES.map(range => (

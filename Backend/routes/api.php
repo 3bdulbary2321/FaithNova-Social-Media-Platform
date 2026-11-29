@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AiModerationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FollowController;
@@ -84,7 +85,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // Identity & Session Management
     Route::prefix('auth')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
-        Route::post('/heartbeat', [AuthController::class, 'heartbeat']);
         Route::post('/logout', [AuthController::class, 'logout']);
     });
     Route::get('/user', [AuthController::class, 'me']); // Convenient shortcut
@@ -108,6 +108,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Reactions Engine ('like' or 'insightful')
     Route::post('/posts/{post}/reactions', [ReactionController::class, 'toggle']);
     Route::post('/posts/{post}/react', [ReactionController::class, 'toggle']);
+
+    // Saved posts
+    Route::get('/bookmarks', [BookmarkController::class, 'index']);
+    Route::post('/posts/{post}/bookmark', [BookmarkController::class, 'store']);
+    Route::delete('/posts/{post}/bookmark', [BookmarkController::class, 'destroy']);
 
     // Content Reporting (Polymorphic: Posts & Comments)
     Route::post('/reports', [ReportController::class, 'store']);

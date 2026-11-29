@@ -1,10 +1,21 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 import { normalizePost, normalizeUser } from '../api/normalizer';
-import { sampleFeedPosts as initialPosts } from '../mockData/feedPosts';
 
 const AuthContext = createContext();
 const guestUser = { name: 'Guest', handle: '', avatar: '', id: null };
+const FEED_PAGE_SIZE = 50;
+
+/** Shape a Laravel database notification for the notification panel. */
+const normalizeNotification = item => ({
+  id: item.id,
+  kind: item.kind,
+  title: item.title,
+  body: item.body,
+  sender: item.data?.sender || null,
+  isUnread: !item.read,
+  time: item.created_at_human || '',
+});
 
 export function AuthProvider({ children }) {
   // Load stored token and user from localStorage
@@ -21,11 +32,15 @@ export function AuthProvider({ children }) {
 
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [notifications, setNotifications] = useState([]);
-  const [bookmarkedIds, setBookmarkedIds] = useState([]);
-  
-  // Feed state with live API posts
-  const [posts, setPosts] = useState(() => initialPosts.map(p => normalizePost(p)));
-  const [isLoadingPosts, setIsLoadingPosts] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [savedPosts, setSavedPosts] = useState([]);
+  const bookmarkedIds = savedPosts.map(post => post.id);
+
+  // Feed state, loaded from the API only
+  const [posts, setPosts] = useState([]);
+  const [isLoadingPosts, setIsLoadingPosts] = useState(true);
+  const [postsError, setPostsError] = useState('');
+  const [feedPage, setFeedPage] = useState({ current: 0, last: 0 });
   const [categories, setCategories] = useState([]);
 
   // Global Create Post Modal State
@@ -45,7 +60,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const resetSession = () => {
-      setToken(null); setUser(guestUser); setBookmarkedIds([]); setNotifications([]);
+      setToken(null); setUser(guestUser); setSavedPosts([]); setNotifications([]); setUnreadCount(0);
       setIsCreateModalOpen(false);
     };
     const sync = event => {
@@ -64,8 +79,6 @@ export function AuthProvider({ children }) {
       window.removeEventListener('storage', sync);
     };
   }, []);
-
-  const unreadCount = notifications.filter((n) => n.isUnread).length;
 
   const showToast = (message) => {
     setToastMessage(message);
@@ -102,22 +115,44 @@ export function AuthProvider({ children }) {
     return () => { active = false; };
   }, [token]);
 
-  // While a signed-in member has the platform open and in view, check in every minute so the moderation
-  // dashboard keeps listing them as active. Sanctum records the token's use on each check-in.
+  // Notifications from moderators (content removed, report outcomes, announcements).
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const { data } = await api.get('/notifications', { params: { per_page: 30 } });
+      setNotifications((data.data?.data || []).map(normalizeNotification));
+      setUnreadCount(data.unread_count ?? 0);
+    } catch {
+      // Keep what is already shown; the next refresh tries again.
+    }
+  }, []);
+
+  // The member's saved posts, kept on the server so they survive reloads and other devices.
+  const fetchSavedPosts = useCallback(async () => {
+    try {
+      const { data } = await api.get('/bookmarks');
+      setSavedPosts((data.data || []).map(normalizePost));
+    } catch {
+      // Keep the current list; saving and removing still go straight to the server.
+    }
+  }, []);
+
+  // While a signed-in member has the platform open and in view, refresh notifications every minute.
+  // Each refresh is an authenticated request, which is also what keeps them listed as active on the
+  // moderation dashboard.
   useEffect(() => {
     if (!token) return undefined;
-    const checkIn = () => {
-      if (document.visibilityState === 'visible' && localStorage.getItem('faithnova_token') === token) {
-        api.post('/auth/heartbeat').catch(() => {});
-      }
+    fetchNotifications();
+    fetchSavedPosts();
+    const refresh = () => {
+      if (document.visibilityState === 'visible' && localStorage.getItem('faithnova_token') === token) fetchNotifications();
     };
-    const interval = setInterval(checkIn, 60000);
-    document.addEventListener('visibilitychange', checkIn);
+    const interval = setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
     return () => {
       clearInterval(interval);
-      document.removeEventListener('visibilitychange', checkIn);
+      document.removeEventListener('visibilitychange', refresh);
     };
-  }, [token]);
+  }, [token, fetchNotifications, fetchSavedPosts]);
 
   // Fetch categories from Laravel API
   const fetchCategories = useCallback(async () => {
@@ -127,40 +162,29 @@ export function AuthProvider({ children }) {
         setCategories(res.data.data);
       }
     } catch (err) {
-      console.warn('Could not load categories from API, using defaults.');
+      console.warn('Could not load categories from the API.');
     }
   }, []);
 
-  // Fetch posts from Laravel API
-  const fetchPosts = useCallback(async (params = {}) => {
+  // Fetch published posts from the API. Page 1 replaces the feed; later pages are appended.
+  const fetchPosts = useCallback(async (page = 1) => {
     setIsLoadingPosts(true);
+    setPostsError('');
     try {
-      let endpoint = '/posts';
-      let requestParams = { ...params };
-
-      if (params.q) {
-        endpoint = '/posts/search';
-      }
-
-      const res = await api.get(endpoint, { params: requestParams });
-      const rawPosts = res.data?.data?.data || res.data?.data || res.data?.posts || [];
-
-      if (Array.isArray(rawPosts) && rawPosts.length > 0) {
-        const normalized = rawPosts.map((p) => normalizePost(p));
-        setPosts(normalized);
-      } else if (!params.q && (!params.category || params.category === 'All')) {
-        // Fallback to sample posts if DB has few or empty
-        setPosts(initialPosts.map((p) => normalizePost(p)));
-      } else {
-        setPosts([]);
-      }
-    } catch (err) {
-      console.warn('Could not fetch posts from API, falling back to local dataset.', err);
-      setPosts(initialPosts.map((p) => normalizePost(p)));
+      const { data } = await api.get('/posts', { params: { page, per_page: FEED_PAGE_SIZE } });
+      const pageData = data.data || {};
+      const loaded = (pageData.data || []).map(normalizePost);
+      setPosts(prev => (page === 1 ? loaded : [...prev, ...loaded.filter(post => !prev.some(p => p.id === post.id))]));
+      setFeedPage({ current: pageData.meta?.current_page ?? page, last: pageData.meta?.last_page ?? page });
+    } catch {
+      setPostsError('We couldn’t load discussions. Check your connection and try again.');
     } finally {
       setIsLoadingPosts(false);
     }
   }, []);
+
+  const hasMorePosts = feedPage.current < feedPage.last;
+  const loadMorePosts = () => { if (!isLoadingPosts && hasMorePosts) fetchPosts(feedPage.current + 1); };
 
   // Initial load of categories and posts
   useEffect(() => {
@@ -237,7 +261,7 @@ export function AuthProvider({ children }) {
       localStorage.removeItem('faithnova_user');
       setToken(null);
       setUser(guestUser);
-      setBookmarkedIds([]); setNotifications([]); setIsCreateModalOpen(false);
+      setSavedPosts([]); setNotifications([]); setUnreadCount(0); setIsCreateModalOpen(false);
       showToast('Logged out successfully.');
     }
   };
@@ -301,7 +325,8 @@ export function AuthProvider({ children }) {
         
         // Find category_id
         const matchedCategory = categories.find(c => c.name.toLowerCase() === (postData.category || '').toLowerCase());
-        formData.append('category_id', matchedCategory ? matchedCategory.id : (categories[0]?.id || 1));
+        if (!matchedCategory) return { success: false, error: 'Please choose a category for your post.' };
+        formData.append('category_id', matchedCategory.id);
 
         if (postData.religiousReference) {
           const rel = typeof postData.religiousReference === 'string'
@@ -354,25 +379,12 @@ export function AuthProvider({ children }) {
       const response = await api.post(`/posts/${postId}/reactions`, { type });
       const { user_reaction, stats } = response.data;
 
-      // Update post in feed
-      setPosts((prev) =>
-        prev.map((p) => {
-          if (p.id === postId) {
-            return {
-              ...p,
-              user_reaction,
-              stats: {
-                ...p.stats,
-                likes: stats.likes_count,
-                insightfuls: stats.insightfuls_count,
-                likes_count: stats.likes_count,
-                insightfuls_count: stats.insightfuls_count,
-              },
-            };
-          }
-          return p;
-        })
-      );
+      // Update the post wherever it is shown: the feed and the saved list.
+      const applyReaction = list => list.map(p => (p.id === postId
+        ? { ...p, user_reaction, stats: { ...p.stats, likes: stats.likes_count, insightfuls: stats.insightfuls_count } }
+        : p));
+      setPosts(applyReaction);
+      setSavedPosts(applyReaction);
 
       return response.data;
     } catch (error) {
@@ -381,16 +393,35 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const markAllNotificationsAsRead = () => {
+  const markAllNotificationsAsRead = async () => {
     if (!requireAuth()) return;
-    setNotifications((prev) => prev.map((n) => ({ ...n, isUnread: false })));
+    const previous = { notifications, unreadCount };
+    setNotifications(prev => prev.map(n => ({ ...n, isUnread: false })));
+    setUnreadCount(0);
+    try {
+      const { data } = await api.post('/notifications/read');
+      setUnreadCount(data.unread_count ?? 0);
+    } catch {
+      setNotifications(previous.notifications);
+      setUnreadCount(previous.unreadCount);
+      showToast('Could not mark notifications as read. Please try again.');
+    }
   };
 
-  const toggleBookmark = (postId) => {
+  // Save or unsave a post. The list updates right away and rolls back if the server refuses.
+  const toggleBookmark = async (postId) => {
     if (!requireAuth()) return;
-    setBookmarkedIds((prev) =>
-      prev.includes(postId) ? prev.filter((id) => id !== postId) : [...prev, postId]
-    );
+    const wasSaved = savedPosts.some(post => post.id === postId);
+    const post = posts.find(p => p.id === postId) || savedPosts.find(p => p.id === postId);
+    setSavedPosts(prev => (wasSaved ? prev.filter(p => p.id !== postId) : post ? [post, ...prev] : prev));
+    try {
+      if (wasSaved) await api.delete(`/posts/${postId}/bookmark`);
+      else await api.post(`/posts/${postId}/bookmark`);
+      if (!post && !wasSaved) fetchSavedPosts();
+    } catch {
+      fetchSavedPosts();
+      showToast(wasSaved ? 'Could not remove this post from your saved list.' : 'Could not save this post. Please try again.');
+    }
   };
 
   const openCreateModal = () => { if (requireAuth()) setIsCreateModalOpen(true); };
@@ -414,12 +445,16 @@ export function AuthProvider({ children }) {
         unreadCount,
         markAllNotificationsAsRead,
         bookmarkedIds,
+        savedPosts,
         toggleBookmark,
         posts,
         setPosts,
         categories,
         isLoadingPosts,
+        postsError,
         fetchPosts,
+        hasMorePosts,
+        loadMorePosts,
         addPost,
         toggleReaction,
         isCreateModalOpen,

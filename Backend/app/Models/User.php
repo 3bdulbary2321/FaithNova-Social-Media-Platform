@@ -156,6 +156,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the posts this user saved to read later.
+     */
+    public function bookmarkedPosts(): BelongsToMany
+    {
+        return $this->belongsToMany(Post::class, 'bookmarks')->withTimestamps();
+    }
+
+    /**
      * Check if the account has been blocked by moderation staff.
      */
     public function isBlocked(): bool

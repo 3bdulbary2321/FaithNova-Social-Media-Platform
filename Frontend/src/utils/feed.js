@@ -1,14 +1,3 @@
-// Route slugs and API category names describe the same disciplines differently.
-const TOPIC_CATEGORIES = {
-  'astronomy-cosmology': ['astronomy', 'cosmology', 'astronomy & cosmology'],
-  'quantum-physics': ['physics', 'quantum physics'],
-  'biology-evolution': ['biology', 'biology & evolution'],
-  'medicine-embryology': ['medicine', 'medicine & embryology'],
-  'neurotheology-mind': ['neurotheology', 'neuroscience', 'neurotheology & mind'],
-  'philosophy-kalam': ['philosophy', 'philosophy & kalam'],
-  'sacred-hermeneutics': ['sacred hermeneutics', 'sacred texts', 'hermeneutics'],
-};
-
 function postTime(post) {
   const absolute = Date.parse(post.created_at || '');
   if (Number.isFinite(absolute)) return absolute;
@@ -24,7 +13,7 @@ function postTime(post) {
 /**
  * Filter and order the feed. The 'for-you' sort lists posts from the member's chosen disciplines first, newest first within each group.
  */
-export function filterFeed(posts, { category = 'All', query = '', sort = 'latest', topic, savedIds = null, interests = [] } = {}) {
+export function filterFeed(posts, { category = 'All', query = '', sort = 'latest', topic, interests = [] } = {}) {
   const q = query.trim().toLowerCase();
   const interesting = new Set(interests.map(name => name.toLowerCase()));
   const interestRank = post => (interesting.has(post.category.toLowerCase()) ? 0 : 1);
@@ -36,10 +25,9 @@ export function filterFeed(posts, { category = 'All', query = '', sort = 'latest
   };
   return posts.filter(post => {
     const name = post.category.toLowerCase();
-    if (savedIds && !savedIds.some(id => String(id) === String(post.id))) return false;
     if (category !== 'All' && name !== category.toLowerCase()) return false;
-    if (topic && !(TOPIC_CATEGORIES[topic] || [topic.replaceAll('-', ' ')]).includes(name)) return false;
-    const text = [post.title, post.content, post.author.name, ...post.tags, post.religiousReference?.source, post.scientificReference?.citation].filter(Boolean).join(' ').toLowerCase();
+    if (topic && name !== topic.toLowerCase()) return false;
+    const text = [post.title, post.content, post.author.name, ...post.tags, post.religiousReference?.scripture, post.scientificReference?.citation].filter(Boolean).join(' ').toLowerCase();
     return !q || text.includes(q);
   }).sort(compare);
 }

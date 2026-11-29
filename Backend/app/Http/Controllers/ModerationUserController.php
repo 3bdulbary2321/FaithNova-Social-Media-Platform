@@ -24,7 +24,7 @@ class ModerationUserController extends Controller
 
         $query = User::query()
             ->excludingAdmins()
-            ->withCount(['followers', 'following', 'posts', 'comments'])
+            ->withCount(['followers', 'following', 'comments', 'posts' => fn ($posts) => $posts->where('status', 'published')])
             ->withLastActiveAt();
 
         if ($search = $validated['search'] ?? null) {

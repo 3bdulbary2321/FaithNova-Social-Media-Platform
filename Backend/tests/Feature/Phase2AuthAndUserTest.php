@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class Phase2AuthAndUserTest extends TestCase
@@ -161,6 +162,25 @@ class Phase2AuthAndUserTest extends TestCase
                 ],
                 'posts',
             ]);
+    }
+
+    /**
+     * Test the public profile reports real follower counts and whether the viewer follows the member.
+     */
+    public function test_public_profile_includes_follow_counts_and_viewer_follow_state(): void
+    {
+        $scholar = User::factory()->create(['username' => 'kepler']);
+        $viewer = User::factory()->create();
+        $scholar->followers()->attach([$viewer->id, User::factory()->create()->id]);
+        $scholar->following()->attach($viewer->id);
+
+        $this->getJson('/api/users/kepler')
+            ->assertJsonPath('stats.followers_count', 2)
+            ->assertJsonPath('stats.following_count', 1)
+            ->assertJsonPath('is_following', false);
+
+        Sanctum::actingAs($viewer);
+        $this->getJson('/api/users/kepler')->assertJsonPath('is_following', true);
     }
 
     /**

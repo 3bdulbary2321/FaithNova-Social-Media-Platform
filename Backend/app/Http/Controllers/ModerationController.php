@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\Report;
 use App\Models\User;
 use App\Notifications\ModerationNotice;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -122,15 +123,15 @@ class ModerationController extends Controller
      */
     protected function dailyActivity(Carbon $since, int $days): array
     {
-        $countPerDay = fn (string $table) => DB::table($table)
+        $countPerDay = fn (Builder $query) => $query
             ->where('created_at', '>=', $since)
             ->selectRaw('DATE(created_at) as day, count(*) as total')
             ->groupBy('day')
             ->pluck('total', 'day');
 
-        $posts = $countPerDay('posts');
-        $reports = $countPerDay('reports');
-        $users = $countPerDay('users');
+        $posts = $countPerDay(DB::table('posts'));
+        $reports = $countPerDay(DB::table('reports'));
+        $users = $countPerDay(DB::table('users')->where('role', '!=', 'admin'));
 
         return collect(range(0, $days - 1))
             ->map(function (int $offset) use ($since, $posts, $reports, $users) {

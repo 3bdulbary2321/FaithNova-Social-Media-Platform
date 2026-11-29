@@ -92,6 +92,8 @@ svg { flex-shrink: 0; }
 .notification-item { display: flex; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); font-size: 12px; }
 .notification-item.unread { background: var(--accent-soft); }
 .notification-item small { display: block; color: var(--muted); margin-top: 6px; }
+.notification-item p + p { margin-top: 4px; color: var(--muted); }
+.notification-empty { padding: 24px 16px; text-align: center; color: var(--muted); font-size: 13px; }
 .account-panel { width: 250px; padding: 12px; }
 .account-panel .eyebrow { padding: 8px; }
 .account-panel a, .account-panel button { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 8px; border-radius: 7px; font-size: 12px; }
@@ -106,19 +108,20 @@ svg { flex-shrink: 0; }
 .nav-count { margin-left: auto; background: var(--surface); min-width: 22px; text-align: center; font-size: 12px; border-radius: 5px; }
 .topics-nav .nav-item { font-size: 12px; font-weight: 500; }
 .topics-nav svg { opacity: .8; }
-.sidebar-note { margin: 0 4px; padding: 18px 14px; background: var(--surface-soft); border-radius: 12px; }
-.sidebar-note > svg { color: var(--accent); margin-bottom: 12px; }
-.sidebar-note h3 { font-size: 12px; font-weight: 700; margin-bottom: 7px; }
-.sidebar-note p { font-size: 11px; line-height: 1.8; color: var(--muted); }
-.sidebar-note a { display: flex; gap: 5px; align-items: center; margin-top: 14px; font-size: 12px; font-weight: 700; color: var(--accent); }
 .sidebar-profile { display: flex; gap: 10px; align-items: center; padding: 18px 4px 0; border-top: 1px solid var(--line); }
 .sidebar-profile div { min-width: 0; flex: 1; }
-.sidebar-profile strong, .sidebar-profile span:not(.guest-avatar) { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-profile strong, .sidebar-profile div span { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-profile div span { color: var(--muted); margin-top: 2px; }
 .guest-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .main-content { min-width: 0; padding: 32px 0 40px; }
 .wide-page { grid-template-columns: 220px minmax(0, 1fr); }
 .page-heading { margin-bottom: 24px; }
+.principles-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.principle-card { display: flex; gap: 16px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.principle-number { flex-shrink: 0; font-family: var(--font-heading); font-size: 22px; color: var(--accent); line-height: 1.2; }
+.principle-card h2 { font-size: 15px; font-weight: 650; margin-bottom: 6px; }
+.principle-card p { color: var(--muted); font-size: 13px; line-height: 1.8; }
+.principles-note { color: var(--muted); font-size: 12px; line-height: 1.8; margin: 20px 0 16px; }
 .page-heading .eyebrow { color: var(--accent); margin-bottom: 9px; }
 .page-heading h1 { font-family: var(--font-heading); font-size: clamp(25px, 2.1vw, 31px); line-height: 1.2; letter-spacing: -.7px; font-weight: 500; }
 .page-heading > div > p:last-child { color: var(--muted); font-size: 12px; line-height: 1.8; margin-top: 10px; max-width: 570px; }
@@ -218,16 +221,8 @@ svg { flex-shrink: 0; }
 .scholar-item .avatar { width: 35px; height: 35px; }
 .scholar-item div { flex: 1; min-width: 0; }
 .scholar-item strong { display: block; font-size: 11px; font-weight: 650; }
-.scholar-item span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.scholar-item div span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 .scholar-item > svg { color: var(--muted); }
-.community-card { padding: 22px; background: var(--accent-soft); border-radius: 12px; }
-.community-card > svg { color: var(--accent); margin-bottom: 15px; }
-.community-card h2 { font-family: Georgia, serif; font-size: 21px; font-weight: 400; line-height: 1.35; letter-spacing: -.3px; }
-.community-card > p { color: var(--muted); font-size: 11px; line-height: 1.9; margin: 13px 0 18px; }
-.community-card summary { font-size: 12px; font-weight: 700; color: var(--accent); }
-.community-card ol { padding-left: 15px; font-size: 11px; margin-top: 16px; }
-.community-card li { margin-top: 12px; }
-.community-card li p { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .sidebar-footer { color: var(--muted); padding: 26px 3px; font-size: 12px; }
 .sidebar-footer > span { font-family: var(--font-heading); font-size: 17px; font-weight: 500; color: var(--ink); }
 .sidebar-footer p { margin: 8px 0 15px; max-width: 210px; line-height: 1.9; }

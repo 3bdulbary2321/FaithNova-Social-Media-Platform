@@ -9,6 +9,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Reaction;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -18,10 +19,10 @@ class UserController extends Controller
     /**
      * Display the specified user's public profile, stats, and published posts.
      */
-    public function show(string $username): JsonResponse
+    public function show(Request $request, string $username): JsonResponse
     {
         $user = User::where('username', strtolower($username))
-            ->withCount(['posts', 'comments', 'reactions'])
+            ->withCount(['posts', 'comments', 'reactions', 'followers', 'following'])
             ->first();
 
         if (! $user) {
@@ -34,7 +35,7 @@ class UserController extends Controller
         // Fetch published posts with relations and counts
         $posts = $user->posts()
             ->where('status', 'published')
-            ->with(['category:id,name,slug', 'media'])
+            ->with(['user', 'category:id,name,slug', 'media'])
             ->withCount(['comments', 'reactions', 'likes', 'insightfuls'])
             ->latest()
             ->get();
@@ -49,12 +50,17 @@ class UserController extends Controller
             'reactions_received_count' => $reactionsReceived->count(),
             'likes_received_count' => $reactionsReceived->where('type', 'like')->count(),
             'insightfuls_received_count' => $reactionsReceived->where('type', 'insightful')->count(),
+            'followers_count' => $user->followers_count,
+            'following_count' => $user->following_count,
         ];
+
+        $viewer = $request->user('sanctum');
 
         return response()->json([
             'status' => 'success',
             'user' => new UserResource($user),
             'stats' => $stats,
+            'is_following' => $viewer ? $viewer->following()->whereKey($user->id)->exists() : false,
             'posts' => PostResource::collection($posts),
         ]);
     }
