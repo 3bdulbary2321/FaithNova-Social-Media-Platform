@@ -174,6 +174,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Leave out administrator accounts, keeping only accounts that take part in the main platform.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeExcludingAdmins(Builder $query): void
+    {
+        $query->where('role', '!=', 'admin');
+    }
+
+    /**
      * Add a `last_active_at` column holding the most recent token use.
      *
      * @param  Builder<User>  $query

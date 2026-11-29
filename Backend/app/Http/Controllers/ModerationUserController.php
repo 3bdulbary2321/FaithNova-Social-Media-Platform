@@ -23,6 +23,7 @@ class ModerationUserController extends Controller
         ]);
 
         $query = User::query()
+            ->excludingAdmins()
             ->withCount(['followers', 'following', 'posts', 'comments'])
             ->withLastActiveAt();
 

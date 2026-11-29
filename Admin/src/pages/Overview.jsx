@@ -51,7 +51,7 @@ export default function Overview() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    const timer = setInterval(load, 60000);
+    const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, [load]);
 

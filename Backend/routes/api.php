@@ -84,6 +84,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Identity & Session Management
     Route::prefix('auth')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
+        Route::post('/heartbeat', [AuthController::class, 'heartbeat']);
         Route::post('/logout', [AuthController::class, 'logout']);
     });
     Route::get('/user', [AuthController::class, 'me']); // Convenient shortcut

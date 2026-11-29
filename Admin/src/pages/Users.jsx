@@ -53,6 +53,10 @@ export default function UsersPage() {
   }, [filter, sort, query, page]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer = setInterval(load, 30000);
+    return () => clearInterval(timer);
+  }, [load]);
 
   const update = (key, value) => {
     const next = new URLSearchParams(params);

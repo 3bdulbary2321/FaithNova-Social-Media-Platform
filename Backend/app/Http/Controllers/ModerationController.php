@@ -64,6 +64,7 @@ class ModerationController extends Controller
             ]);
 
         $topFollowed = User::query()
+            ->excludingAdmins()
             ->withCount(['followers', 'posts'])
             ->orderByDesc('followers_count')
             ->orderByDesc('posts_count')
@@ -71,6 +72,7 @@ class ModerationController extends Controller
             ->get();
 
         $activeUsers = User::query()
+            ->excludingAdmins()
             ->activeWithin(15)
             ->withLastActiveAt()
             ->orderByDesc('last_active_at')
@@ -78,6 +80,7 @@ class ModerationController extends Controller
             ->get();
 
         $topPosters = User::query()
+            ->excludingAdmins()
             ->withCount(['posts' => fn ($query) => $query->where('status', 'published')])
             ->whereHas('posts', fn ($query) => $query->where('status', 'published'))
             ->orderByDesc('posts_count')
@@ -88,10 +91,10 @@ class ModerationController extends Controller
             'status' => 'success',
             'data' => [
                 'stats' => [
-                    'total_users_count' => User::count(),
-                    'active_users_count' => User::activeWithin(15)->count(),
+                    'total_users_count' => User::excludingAdmins()->count(),
+                    'active_users_count' => User::excludingAdmins()->activeWithin(15)->count(),
                     'blocked_users_count' => User::whereNotNull('blocked_at')->count(),
-                    'new_users_count' => User::where('created_at', '>=', $since)->count(),
+                    'new_users_count' => User::excludingAdmins()->where('created_at', '>=', $since)->count(),
                     'total_published_posts_count' => Post::where('status', 'published')->count(),
                     'pending_posts_count' => Post::where('status', 'pending')->count(),
                     'pending_reports_count' => Report::where('status', 'pending')->count(),

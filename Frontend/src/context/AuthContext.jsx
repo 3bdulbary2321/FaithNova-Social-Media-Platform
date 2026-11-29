@@ -102,6 +102,23 @@ export function AuthProvider({ children }) {
     return () => { active = false; };
   }, [token]);
 
+  // While a signed-in member has the platform open and in view, check in every minute so the moderation
+  // dashboard keeps listing them as active. Sanctum records the token's use on each check-in.
+  useEffect(() => {
+    if (!token) return undefined;
+    const checkIn = () => {
+      if (document.visibilityState === 'visible' && localStorage.getItem('faithnova_token') === token) {
+        api.post('/auth/heartbeat').catch(() => {});
+      }
+    };
+    const interval = setInterval(checkIn, 60000);
+    document.addEventListener('visibilitychange', checkIn);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', checkIn);
+    };
+  }, [token]);
+
   // Fetch categories from Laravel API
   const fetchCategories = useCallback(async () => {
     try {

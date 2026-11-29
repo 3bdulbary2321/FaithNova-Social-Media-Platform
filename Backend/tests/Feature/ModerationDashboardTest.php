@@ -78,6 +78,24 @@ class ModerationDashboardTest extends TestCase
         $this->assertSame(2, collect($response->json('data.activity'))->sum('posts'));
     }
 
+    public function test_overview_rankings_and_active_users_leave_out_admin_accounts(): void
+    {
+        $this->makePost($this->admin);
+        $this->makePost($this->admin);
+        $this->makePost($this->member);
+        $this->admin->followers()->attach([$this->moderator->id, $this->member->id]);
+        $this->admin->createToken('spa');
+        $this->admin->tokens()->update(['last_used_at' => now()->subMinute()]);
+
+        Sanctum::actingAs($this->moderator);
+        $response = $this->getJson('/api/moderation/overview')->assertOk();
+
+        foreach (['top_followed', 'top_posters', 'active_users'] as $list) {
+            $this->assertNotContains($this->admin->id, collect($response->json("data.{$list}"))->pluck('id'), "{$list} should not include admins");
+        }
+        $response->assertJsonPath('data.top_posters.0.id', $this->member->id);
+    }
+
     public function test_submitting_a_report_notifies_staff(): void
     {
         Notification::fake();
@@ -169,7 +187,32 @@ class ModerationDashboardTest extends TestCase
         $this->getJson('/api/moderation/users?filter=blocked')
             ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.is_blocked', true);
-        $this->getJson('/api/moderation/users?filter=staff')->assertJsonCount(2, 'data.data');
+        $this->getJson('/api/moderation/users?filter=staff')
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.id', $this->moderator->id);
+        $this->assertNotContains($this->admin->id, collect($this->getJson('/api/moderation/users?per_page=100')->json('data.data'))->pluck('id'));
+    }
+
+    public function test_heartbeat_keeps_a_signed_in_member_listed_as_active(): void
+    {
+        $token = $this->member->createToken('spa');
+        $token->accessToken->forceFill(['last_used_at' => now()->subHour()])->save();
+
+        $this->withToken($token->plainTextToken)->postJson('/api/auth/heartbeat')->assertNoContent();
+        $this->app['auth']->forgetGuards();
+
+        Sanctum::actingAs($this->moderator);
+        $this->getJson('/api/moderation/users?filter=active')
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.id', $this->member->id);
+        $this->getJson('/api/moderation/overview')
+            ->assertJsonPath('data.stats.active_users_count', 1)
+            ->assertJsonPath('data.active_users.0.id', $this->member->id);
+    }
+
+    public function test_heartbeat_requires_authentication(): void
+    {
+        $this->postJson('/api/auth/heartbeat')->assertUnauthorized();
     }
 
     public function test_blocking_revokes_tokens_and_prevents_login_until_unblocked(): void

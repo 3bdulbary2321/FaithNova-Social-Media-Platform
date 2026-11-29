@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\GoogleIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -128,6 +129,16 @@ class AuthController extends Controller
             'status' => 'success',
             'user' => new UserResource($user),
         ]);
+    }
+
+    /**
+     * Record that the signed-in user still has the platform open.
+     *
+     * Sanctum stamps the token's `last_used_at` while authenticating this request, which is what marks the user as active.
+     */
+    public function heartbeat(): Response
+    {
+        return response()->noContent();
     }
 
     /**
