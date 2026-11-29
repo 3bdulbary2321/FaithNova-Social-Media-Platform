@@ -35,7 +35,7 @@ class UserController extends Controller
         // Fetch published posts with relations and counts
         $posts = $user->posts()
             ->where('status', 'published')
-            ->with(['user', 'category:id,name,slug', 'media'])
+            ->with(['user', 'category:id,name,slug', 'media', 'tags'])
             ->withCount(['comments', 'reactions', 'likes', 'insightfuls'])
             ->latest()
             ->get();

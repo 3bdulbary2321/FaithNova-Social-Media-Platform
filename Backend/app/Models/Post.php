@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Observers\PostObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Storage;
 
+#[ObservedBy(PostObserver::class)]
 class Post extends Model
 {
     use HasFactory;
@@ -93,6 +97,26 @@ class Post extends Model
     public function rootComments(): HasMany
     {
         return $this->hasMany(Comment::class)->whereNull('parent_id');
+    }
+
+    /**
+     * Get the tags the author added to the post.
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class)->withTimestamps();
+    }
+
+    /**
+     * Replace the post's tags with the given names. Returns whether anything changed.
+     *
+     * @param  array<int, mixed>  $names
+     */
+    public function syncTagNames(array $names): bool
+    {
+        $changes = $this->tags()->sync(Tag::idsFor($names));
+
+        return collect($changes)->flatten()->isNotEmpty();
     }
 
     /**

@@ -88,6 +88,8 @@ export function normalizeComment(c) {
     author: normalizeAuthor(typeof c.author === 'object' && c.author ? c.author : {}),
     timestamp: c.created_at_human || '',
     text: c.content || c.text || '',
+    likes: c.likes_count ?? 0,
+    isLiked: Boolean(c.liked),
     replies: (c.replies || c.children || []).map(normalizeComment),
   };
 }

@@ -2,8 +2,10 @@ import axios from 'axios';
 
 export const TOKEN_KEY = 'faithnova_admin_token';
 
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
+  baseURL: API_BASE_URL,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
   timeout: 15000,
 });

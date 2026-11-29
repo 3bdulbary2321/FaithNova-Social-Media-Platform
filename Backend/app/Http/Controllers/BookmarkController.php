@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\PostResource;
 use App\Models\Post;
+use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +17,7 @@ class BookmarkController extends Controller
     {
         $posts = $request->user()->bookmarkedPosts()
             ->where('status', 'published')
-            ->with(['user', 'category', 'media'])
+            ->with(['user', 'category', 'media', 'tags'])
             ->withCount(['comments', 'reactions', 'likes', 'insightfuls'])
             ->orderByPivot('created_at', 'desc')
             ->orderByPivot('id', 'desc')
@@ -36,6 +37,7 @@ class BookmarkController extends Controller
         abort_unless($post->status === 'published', 404);
 
         $request->user()->bookmarkedPosts()->syncWithoutDetaching([$post->id]);
+        Realtime::user($request->user()->id, 'bookmarks.changed', ['post_id' => $post->id, 'bookmarked' => true]);
 
         return response()->json([
             'status' => 'success',
@@ -50,6 +52,7 @@ class BookmarkController extends Controller
     public function destroy(Request $request, Post $post): JsonResponse
     {
         $request->user()->bookmarkedPosts()->detach($post->id);
+        Realtime::user($request->user()->id, 'bookmarks.changed', ['post_id' => $post->id, 'bookmarked' => false]);
 
         return response()->json([
             'status' => 'success',

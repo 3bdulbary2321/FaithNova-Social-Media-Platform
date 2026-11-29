@@ -6,6 +6,7 @@ import { PageHeader } from '../components/Layout';
 import Pagination from '../components/Pagination';
 import SendNotificationModal from '../components/SendNotificationModal';
 import { Empty, ErrorState, Loading } from '../components/States';
+import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
 export default function Notifications() {
   const { notify, refreshUnread } = useOutletContext();
@@ -23,6 +24,7 @@ export default function Notifications() {
   }, [page, onlyUnread]);
 
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load, ['notification.created', 'notifications.read']);
 
   const markRead = async ids => {
     await moderation.markRead(ids).catch(() => {});

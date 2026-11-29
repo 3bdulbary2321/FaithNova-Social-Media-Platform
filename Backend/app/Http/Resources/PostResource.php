@@ -45,6 +45,7 @@ class PostResource extends JsonResource
             'updated_at' => $this->updated_at?->toISOString(),
             'author' => new UserResource($this->whenLoaded('user')),
             'category' => new CategoryResource($this->whenLoaded('category')),
+            'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('name')->values()),
             'media' => $this->whenLoaded('media', function () {
                 return $this->media->map(function ($item) {
                     $url = $item->file_path;

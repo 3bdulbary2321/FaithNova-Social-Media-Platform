@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\NotificationResource;
 use App\Models\User;
 use App\Notifications\ModerationNotice;
+use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -55,6 +56,7 @@ class NotificationController extends Controller
         }
 
         $query->update(['read_at' => now()]);
+        Realtime::user($request->user()->id, 'notifications.read');
 
         return response()->json([
             'status' => 'success',

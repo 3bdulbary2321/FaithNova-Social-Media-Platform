@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import api from '../api/axios';
 import { normalizePost, normalizeUser } from '../api/normalizer';
+import { createEcho, emitRealtime } from '../api/realtime';
 
 const AuthContext = createContext();
 const guestUser = { name: 'Guest', handle: '', avatar: '', id: null };
@@ -192,6 +193,74 @@ export function AuthProvider({ children }) {
     fetchPosts();
   }, [fetchCategories, fetchPosts]);
 
+  // Live updates from Reverb. Everyone follows the public feed; signed-in members also get their
+  // private channel (notifications, saved posts, account changes). Each update is applied to the
+  // shared state here and re-dispatched as a window event for pages that show their own data.
+  const latest = useRef({ posts, savedPosts, showToast });
+  useEffect(() => { latest.current = { posts, savedPosts, showToast }; });
+  const loadedPosts = () => [...latest.current.posts, ...latest.current.savedPosts];
+
+  useEffect(() => {
+    const echo = createEcho(token);
+    if (!echo) return undefined;
+
+    const replacePost = fresh => list => list.map(p => (p.id === fresh.id ? { ...fresh, user_reaction: fresh.user_reaction ?? p.user_reaction } : p));
+    const refreshPost = async (postId, { addToFeed = false } = {}) => {
+      try {
+        const { data } = await api.get(`/posts/${postId}`);
+        const fresh = normalizePost(data.data);
+        setPosts(prev => (prev.some(p => p.id === fresh.id) ? replacePost(fresh)(prev) : addToFeed ? [fresh, ...prev] : prev));
+        setSavedPosts(replacePost(fresh));
+      } catch {
+        // The post is no longer visible (removed or held for review).
+        setPosts(prev => prev.filter(p => p.id !== postId));
+        setSavedPosts(prev => prev.filter(p => p.id !== postId));
+      }
+    };
+    const patchPost = (postId, patch) => {
+      const apply = list => list.map(p => (p.id === postId ? patch(p) : p));
+      setPosts(apply);
+      setSavedPosts(apply);
+    };
+
+    const onFeed = message => {
+      const { type, payload = {} } = message;
+      emitRealtime('feed', message);
+      if (type === 'post.published') refreshPost(payload.post_id, { addToFeed: true });
+      else if (type === 'post.updated' && loadedPosts().some(p => p.id === payload.post_id)) refreshPost(payload.post_id);
+      else if (type === 'post.removed') {
+        setPosts(prev => prev.filter(p => p.id !== payload.post_id));
+        setSavedPosts(prev => prev.filter(p => p.id !== payload.post_id));
+      } else if (type === 'post.reacted') {
+        patchPost(payload.post_id, p => ({ ...p, stats: { ...p.stats, likes: payload.likes_count, insightfuls: payload.insightfuls_count } }));
+      } else if (type === 'comment.changed') {
+        patchPost(payload.post_id, p => ({ ...p, stats: { ...p.stats, commentsCount: payload.comments_count } }));
+      } else if (type === 'user.updated') {
+        new Set(loadedPosts().filter(p => p.author.id === payload.user_id).map(p => p.id)).forEach(id => refreshPost(id));
+      }
+    };
+
+    echo.channel('feed').listen('.update', onFeed);
+
+    const userId = user?.id;
+    if (token && userId) {
+      echo.private(`App.Models.User.${userId}`).listen('.update', message => {
+        emitRealtime('user', message);
+        if (message.type === 'notification.created' || message.type === 'notifications.read') fetchNotifications();
+        else if (message.type === 'bookmarks.changed') fetchSavedPosts();
+        else if (message.type === 'account.blocked') {
+          const reason = message.payload?.reason;
+          localStorage.removeItem('faithnova_token');
+          localStorage.removeItem('faithnova_user');
+          window.dispatchEvent(new Event('faithnova_auth_expired'));
+          latest.current.showToast(`Your account has been blocked by the moderation team${reason ? `: ${reason}` : '.'}`);
+        }
+      });
+    }
+
+    return () => echo.disconnect();
+  }, [token, user?.id, fetchNotifications, fetchSavedPosts]);
+
   // Login handler
   const login = async (credentials) => {
     try {
@@ -341,6 +410,8 @@ export function AuthProvider({ children }) {
             : `${postData.scientificReference.citation || ''}\n${postData.scientificReference.paperTitle || ''}\n${postData.scientificReference.explanation || ''}`.trim();
           formData.append('scientific_reference', sci);
         }
+
+        (postData.tags || []).slice(0, 5).forEach(tag => formData.append('tags[]', tag));
 
         if (postData.mediaFiles && Array.isArray(postData.mediaFiles)) {
           postData.mediaFiles.forEach((file) => {

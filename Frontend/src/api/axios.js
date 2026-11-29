@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // Default to Laravel server running on port 8000 or the Vite proxy /api
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

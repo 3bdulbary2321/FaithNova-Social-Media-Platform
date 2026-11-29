@@ -50,7 +50,7 @@ class CategoryController extends Controller
         $perPage = (int) $request->input('per_page', 10);
         $posts = $category->posts()
             ->where('status', 'published')
-            ->with(['user', 'media', 'category'])
+            ->with(['user', 'media', 'category', 'tags'])
             ->withCount(['comments', 'reactions', 'likes', 'insightfuls'])
             ->latest()
             ->paginate($perPage);

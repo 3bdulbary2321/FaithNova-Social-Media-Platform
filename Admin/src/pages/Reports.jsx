@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import Pagination from '../components/Pagination';
 import SendNotificationModal from '../components/SendNotificationModal';
 import { Empty, ErrorState, Loading } from '../components/States';
+import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
 const TABS = [
   { key: 'pending', label: 'Pending' },
@@ -133,6 +134,7 @@ export default function Reports() {
   }, [status, page]);
 
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load, ['reports.changed', 'posts.changed', 'comments.changed']);
   useEffect(() => {
     if (highlight && result) document.getElementById(`report-${highlight}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [highlight, result]);

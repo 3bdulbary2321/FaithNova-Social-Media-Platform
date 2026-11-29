@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Bell, Flag, LayoutDashboard, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { moderation } from '../api/client';
+import { moderation, TOKEN_KEY } from '../api/client';
+import { createEcho, emitRealtime } from '../api/realtime';
+import { useLiveRefresh } from '../hooks/useLiveRefresh';
 import Avatar from './Avatar';
 
 const NAV = [
@@ -28,6 +30,24 @@ export default function Layout() {
     const timer = setInterval(refreshUnread, 30000);
     return () => clearInterval(timer);
   }, [refreshUnread]);
+  useLiveRefresh(refreshUnread, ['notification.created', 'notifications.read']);
+
+  // One live connection for the whole dashboard. Pages subscribe to the updates they show via useLiveRefresh.
+  // The 30-second refreshes stay as a safety net in case the connection drops.
+  const [live, setLive] = useState('connecting');
+  useEffect(() => {
+    const echo = createEcho(localStorage.getItem(TOKEN_KEY));
+    if (!echo) { setLive('off'); return undefined; }
+    echo.private('moderation').listen('.update', message => emitRealtime('moderation', message));
+    echo.private(`App.Models.User.${user.id}`).listen('.update', message => emitRealtime('user', message));
+    let wasConnected = false;
+    echo.connector.pusher.connection.bind('state_change', ({ current }) => {
+      setLive(current === 'connected' ? 'live' : 'connecting');
+      if (current === 'connected' && wasConnected) emitRealtime('moderation', { type: 'reconnected' });
+      if (current === 'connected') wasConnected = true;
+    });
+    return () => echo.disconnect();
+  }, [user.id]);
 
   useEffect(() => {
     if (!toast) return;
@@ -41,7 +61,11 @@ export default function Layout() {
         <span className="grid size-9 place-items-center rounded-xl bg-accent text-on-accent"><ShieldCheck size={18} /></span>
         <div>
           <p className="font-heading text-base font-semibold leading-tight">FaithNova</p>
-          <p className="text-xs text-muted">Moderation</p>
+          <p className="flex items-center gap-1.5 text-xs text-muted" role="status" title={live === 'live' ? 'Changes appear instantly' : live === 'off' ? 'Real-time is not configured; pages refresh every 30 seconds' : 'Trying to reach the real-time server; pages refresh every 30 seconds'}>
+            Moderation
+            <span className={`inline-block size-1.5 rounded-full ${live === 'live' ? 'bg-success' : live === 'off' ? 'bg-muted' : 'bg-warn'}`} aria-hidden="true" />
+            {live === 'live' ? 'Live' : live === 'off' ? 'Live off' : 'Connecting…'}
+          </p>
         </div>
       </div>
       {NAV.map(({ to, label, icon: Icon, end }) => (

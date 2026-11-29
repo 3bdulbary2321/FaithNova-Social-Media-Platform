@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\CommentLikeController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\ModerationUserController;
@@ -104,6 +105,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/posts/{post}/comments', [CommentController::class, 'store']);
     Route::put('/comments/{comment}', [CommentController::class, 'update']);
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
+    Route::post('/comments/{comment}/like', [CommentLikeController::class, 'toggle']);
 
     // Reactions Engine ('like' or 'insightful')
     Route::post('/posts/{post}/reactions', [ReactionController::class, 'toggle']);

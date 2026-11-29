@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,11 +25,20 @@ class FollowController extends Controller
 
         $result = $follower->following()->toggle($user->id);
         $isFollowing = ! empty($result['attached']);
+        $followersCount = $user->followers()->count();
+
+        Realtime::feed('user.follows', [
+            'user_id' => $user->id,
+            'followers_count' => $followersCount,
+            'follower_id' => $follower->id,
+            'following_count' => $follower->following()->count(),
+        ]);
+        Realtime::moderation('follows.changed', ['user_id' => $user->id]);
 
         return response()->json([
             'status' => 'success',
             'following' => $isFollowing,
-            'followers_count' => $user->followers()->count(),
+            'followers_count' => $followersCount,
         ]);
     }
 }

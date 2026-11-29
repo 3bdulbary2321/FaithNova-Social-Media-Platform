@@ -107,7 +107,7 @@ class AiModerationController extends Controller
 
         $query = Post::query()
             ->whereNotNull('ai_checked_at')
-            ->with(['user', 'category', 'media'])
+            ->with(['user', 'category', 'media', 'tags'])
             ->withCount(['comments', 'reactions', 'likes', 'insightfuls']);
 
         match ($validated['filter'] ?? 'review') {
@@ -163,7 +163,7 @@ class AiModerationController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => "Post #{$post->id} approved and published.",
-                'data' => new PostResource($post->load(['user', 'category', 'media'])),
+                'data' => new PostResource($post->load(['user', 'category', 'media', 'tags'])),
             ]);
         }
 
@@ -211,7 +211,7 @@ class AiModerationController extends Controller
                 'allow' => "Score {$result['score']}: the post is fine.",
                 default => 'Posts by staff are not checked by the AI.',
             },
-            'data' => new PostResource($post->fresh(['user', 'category', 'media'])),
+            'data' => new PostResource($post->fresh(['user', 'category', 'media', 'tags'])),
         ]);
     }
 

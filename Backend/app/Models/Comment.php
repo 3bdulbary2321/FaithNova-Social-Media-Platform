@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Observers\CommentObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
+#[ObservedBy(CommentObserver::class)]
 class Comment extends Model
 {
     use HasFactory;
@@ -23,6 +28,28 @@ class Comment extends Model
         'parent_id',
         'content',
     ];
+
+    /**
+     * Get the members who liked this comment.
+     */
+    public function likers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'comment_likes')->withTimestamps();
+    }
+
+    /**
+     * Add `likes_count` and, for a signed-in viewer, `liked_by_viewer`.
+     *
+     * @param  Builder<Comment>  $query
+     */
+    public function scopeWithLikeData(Builder $query, ?User $viewer): void
+    {
+        $query->withCount('likers as likes_count');
+
+        if ($viewer) {
+            $query->withExists(['likers as liked_by_viewer' => fn (Builder $likers) => $likers->whereKey($viewer->id)]);
+        }
+    }
 
     /**
      * Get the post that this comment belongs to.

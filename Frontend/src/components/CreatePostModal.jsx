@@ -25,6 +25,7 @@ export default function CreatePostModal({ isOpen, onClose }) {
         id: `post-${Date.now()}`, title, content, category: values.get('category'), author: user,
         timestamp: 'Just now', created_at: new Date().toISOString(),
         religiousReference: values.get('faithSource').trim() ? { source: values.get('faithSource').trim(), scripture: values.get('faithQuote').trim() } : null,
+        tags: values.get('tags').split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean),
         scientificReference: values.get('scienceSource').trim() ? { citation: values.get('scienceSource').trim(), explanation: values.get('scienceNote').trim() } : null,
         mediaFiles: files,
       });
@@ -45,6 +46,7 @@ export default function CreatePostModal({ isOpen, onClose }) {
       <label>Title <input name="title" dir="auto" placeholder="Give your idea a clear, thoughtful title" minLength={5} maxLength={200} required /></label>
       <label>Discipline <select name="category" required disabled={!options.length}>{options.length ? options.map(option => <option key={option}>{option}</option>) : <option value="">Disciplines could not be loaded</option>}</select></label>
       <label>Your perspective <textarea name="content" dir="auto" rows={5} placeholder="Share your idea and the thinking behind it…" minLength={20} required /><small>Write in English, Arabic, or Kurdish. Make space for discussion. Be respectful and specific.</small></label>
+      <label>Tags <span className="optional">Optional</span><input name="tags" dir="auto" placeholder="e.g. Cosmology, Origins, Time" maxLength={220} /><small>Up to 5 tags, separated by commas. Others can search by them.</small></label>
       <details className="editor-references"><summary><BookOpen size={17} />Add sources & context <span>Optional</span></summary><div className="editor-reference-fields"><label>Faith or historical source<input name="faithSource" dir="auto" placeholder="Text, author, or reference" /></label><label>Quote or passage<textarea name="faithQuote" dir="auto" rows={2} placeholder="Add a relevant passage" /></label><label>Scientific source<input name="scienceSource" dir="auto" placeholder="Paper title, journal, or DOI" /></label><label>Scientific context<textarea name="scienceNote" dir="auto" rows={2} placeholder="What does this source contribute?" /></label></div></details>
       <label className="upload-field"><Paperclip size={18} /><span>Add images, video, or a PDF<small>Up to 20 MB per file</small></span><input type="file" accept="image/*,video/*,application/pdf" multiple onChange={selectFiles} /></label>
       {files.length > 0 && <ul className="attachment-list">{files.map((file, index) => <li key={`${file.name}-${index}`}><span>{file.name}</span><button type="button" className="icon-button" aria-label={`Remove ${file.name}`} onClick={() => setFiles(previous => previous.filter((_, i) => i !== index))}><X size={16} /></button></li>)}</ul>}

@@ -1,8 +1,9 @@
 import api from '../api/axios';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   ShieldCheck, 
   MessageSquare, 
+  ThumbsUp, 
   Reply, 
   Flag, 
   Send, 
@@ -30,6 +31,31 @@ function CommentItem({
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [showReplies, setShowReplies] = useState(true);
+  const [likes, setLikes] = useState(comment.likes || 0);
+  const [isLiked, setIsLiked] = useState(Boolean(comment.isLiked));
+  const [liking, setLiking] = useState(false);
+  // Counts from the server win, including live updates when other members like this comment.
+  useEffect(() => { setLikes(comment.likes || 0); setIsLiked(Boolean(comment.isLiked)); }, [comment.likes, comment.isLiked]);
+  // Comments added in this session get their real id once the discussion reloads from the server.
+  const isSaved = typeof comment.id === 'number';
+
+  const handleLike = async () => {
+    if (liking || !requireAuth()) return;
+    const previous = { likes, isLiked };
+    setLiking(true);
+    setIsLiked(!isLiked);
+    setLikes(count => Math.max(0, count + (isLiked ? -1 : 1)));
+    try {
+      const { data } = await api.post(`/comments/${comment.id}/like`);
+      setIsLiked(data.liked);
+      setLikes(data.likes_count);
+    } catch {
+      setIsLiked(previous.isLiked);
+      setLikes(previous.likes);
+    } finally {
+      setLiking(false);
+    }
+  };
 
   const handleReplySubmit = (e) => {
     e.preventDefault();
@@ -101,10 +127,27 @@ function CommentItem({
           {comment.text}
         </p>
 
-        {/* Action Bar: Reply, Report */}
+        {/* Action Bar: Like, Reply, Report */}
         <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-slate-100 dark:border-slate-800/60 pl-9 sm:pl-10 text-xs">
           <div className="flex items-center gap-3">
             
+            {/* Like */}
+            <button
+              type="button"
+              onClick={handleLike}
+              disabled={liking || !isSaved}
+              aria-pressed={isLiked}
+              aria-label={`${isLiked ? 'Unlike' : 'Like'} comment, ${likes} ${likes === 1 ? 'like' : 'likes'}`}
+              className={`flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
+                isLiked
+                  ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                  : 'text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400'
+              }`}
+            >
+              <ThumbsUp className={`w-3.5 h-3.5 ${isLiked ? 'fill-current' : ''}`} />
+              <span className="text-xs font-sans">{likes}</span>
+            </button>
+
             {/* Reply Toggle */}
             <button
               onClick={() => { if (requireAuth()) setIsReplying(!isReplying); }}
@@ -211,6 +254,8 @@ function CommentItem({
 export default function CommentSection({ comments = [], onAddComment }) {
   const { user, showToast, requireAuth, isAuthenticated } = useAuth();
   const [commentList, setCommentList] = useState(comments);
+  // Take the server's list whenever it changes (new comments from others arrive live).
+  useEffect(() => { setCommentList(comments); }, [comments]);
   const [newComment, setNewComment] = useState('');
   const [reportTarget, setReportTarget] = useState(null);
   const [isReportOpen, setIsReportOpen] = useState(false);

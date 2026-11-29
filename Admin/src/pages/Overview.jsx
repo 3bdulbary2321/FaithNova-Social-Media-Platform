@@ -7,6 +7,7 @@ import StatCard from '../components/StatCard';
 import Avatar from '../components/Avatar';
 import { ActivityChart, CategoryBars, ReportDonut } from '../components/Charts';
 import { Empty, ErrorState, Loading, timeAgo } from '../components/States';
+import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
 const RANGES = [7, 14, 30];
 
@@ -54,6 +55,7 @@ export default function Overview() {
     const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, [load]);
+  useLiveRefresh(load);
 
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
   if (!data) return <Loading />;
@@ -64,7 +66,7 @@ export default function Overview() {
     <>
       <PageHeader
         title="Overview"
-        subtitle="Community health at a glance. Refreshes every 30 seconds."
+        subtitle="Community health at a glance. Updates live as members post, report and join."
         actions={<>
           <div className="flex rounded-xl border border-line bg-surface p-0.5">
             {RANGES.map(range => (

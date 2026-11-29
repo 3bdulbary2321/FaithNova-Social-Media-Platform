@@ -8,6 +8,7 @@ import Avatar from '../components/Avatar';
 import Modal from '../components/Modal';
 import Pagination from '../components/Pagination';
 import { Empty, ErrorState, Loading, timeAgo } from '../components/States';
+import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
 const TABS = [
   { key: 'review', label: 'Needs review' },
@@ -318,6 +319,7 @@ export default function AiModeration() {
 
   useEffect(() => { loadSettings(); }, [loadSettings]);
   useEffect(() => { loadPosts(); }, [loadPosts]);
+  useLiveRefresh(loadPosts, ['posts.changed']);
 
   const switchTab = key => { setFilter(key); setPage(1); setResult(null); };
 

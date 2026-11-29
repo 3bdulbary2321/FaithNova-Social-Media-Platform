@@ -9,6 +9,7 @@ import Modal from '../components/Modal';
 import Pagination from '../components/Pagination';
 import SendNotificationModal from '../components/SendNotificationModal';
 import { Empty, ErrorState, Loading, timeAgo } from '../components/States';
+import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -57,6 +58,7 @@ export default function UsersPage() {
     const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, [load]);
+  useLiveRefresh(load, ['users.changed', 'posts.changed', 'comments.changed', 'follows.changed']);
 
   const update = (key, value) => {
     const next = new URLSearchParams(params);

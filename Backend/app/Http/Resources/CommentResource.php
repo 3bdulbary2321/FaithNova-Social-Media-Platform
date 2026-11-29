@@ -20,6 +20,8 @@ class CommentResource extends JsonResource
             'user_id' => $this->user_id,
             'parent_id' => $this->parent_id,
             'content' => $this->content,
+            'likes_count' => (int) ($this->likes_count ?? 0),
+            'liked' => (bool) ($this->liked_by_viewer ?? false),
             'author' => new UserResource($this->whenLoaded('user')),
             'replies' => CommentResource::collection($this->whenLoaded('replies')),
             'children' => CommentResource::collection($this->whenLoaded('replies')), // alias for flexible UI tree components

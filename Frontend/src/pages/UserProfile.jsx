@@ -5,6 +5,7 @@ import { Building2, Calendar, Edit3, Share2, FileText, Users, UserPlus, UserChec
 import api from '../api/axios';
 import { normalizePost, normalizeUser } from '../api/normalizer';
 import { useAuth } from '../context/AuthContext';
+import { useRealtime } from '../hooks/useRealtime';
 import PostCard from '../components/PostCard';
 import Dialog from '../components/Dialog';
 
@@ -38,6 +39,21 @@ export default function UserProfile() {
   }, [username]);
 
   useEffect(() => { load(); }, [load, isAuthenticated]);
+
+  // Keep counts and posts current while the profile is open.
+  useRealtime(({ type, payload }) => {
+    const profileId = profile?.user.id;
+    if (!profileId) return;
+    const patchPost = patch => setProfile(prev => ({ ...prev, posts: prev.posts.map(post => (post.id === payload.post_id ? patch(post) : post)) }));
+    if (type === 'user.follows') {
+      if (payload.user_id === profileId && payload.follower_id === currentUser.id) load();
+      else if (payload.user_id === profileId) setProfile(prev => ({ ...prev, stats: { ...prev.stats, followers_count: payload.followers_count } }));
+      else if (payload.follower_id === profileId) setProfile(prev => ({ ...prev, stats: { ...prev.stats, following_count: payload.following_count } }));
+    } else if (type.startsWith('post.') && type !== 'post.reacted' && payload.author_id === profileId) load();
+    else if (type === 'user.updated' && payload.user_id === profileId) load();
+    else if (type === 'post.reacted') patchPost(post => ({ ...post, stats: { ...post.stats, likes: payload.likes_count, insightfuls: payload.insightfuls_count } }));
+    else if (type === 'comment.changed') patchPost(post => ({ ...post, stats: { ...post.stats, commentsCount: payload.comments_count } }));
+  });
 
   if (status === 'loading' && !profile) return <div className="empty-state" role="status"><p>Loading profile…</p></div>;
   if (status === 'missing') return <div className="empty-state"><h1>Profile not found</h1><p>This person’s profile is not available.</p><Link to="/" className="button primary">Back to community</Link></div>;

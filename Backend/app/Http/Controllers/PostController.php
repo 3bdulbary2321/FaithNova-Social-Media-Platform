@@ -8,6 +8,7 @@ use App\Http\Resources\PostResource;
 use App\Models\Post;
 use App\Models\PostMedia;
 use App\Services\AiPostModeration;
+use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ class PostController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Post::where('status', 'published')
-            ->with(['user', 'category', 'media'])
+            ->with(['user', 'category', 'media', 'tags'])
             ->withCount(['comments', 'reactions', 'likes', 'insightfuls']);
 
         // Filter by category ID or slug
@@ -70,7 +71,7 @@ class PostController extends Controller
         }
 
         $query = Post::where('status', 'published')
-            ->with(['user', 'category', 'media'])
+            ->with(['user', 'category', 'media', 'tags'])
             ->withCount(['comments', 'reactions', 'likes', 'insightfuls']);
 
         // Check database driver: MySQL/MariaDB natively supports fulltext search
@@ -80,13 +81,14 @@ class PostController extends Controller
                 $q->where('title', 'like', $likeTerm)
                     ->orWhere('content', 'like', $likeTerm)
                     ->orWhere('religious_reference', 'like', $likeTerm)
-                    ->orWhere('scientific_reference', 'like', $likeTerm);
+                    ->orWhere('scientific_reference', 'like', $likeTerm)
+                    ->orWhereHas('tags', fn ($tags) => $tags->where('name', 'like', $likeTerm));
             });
         } else {
-            $query->whereFullText(
-                ['title', 'content', 'religious_reference', 'scientific_reference'],
-                $searchTerm
-            );
+            $query->where(function ($q) use ($searchTerm) {
+                $q->whereFullText(['title', 'content', 'religious_reference', 'scientific_reference'], $searchTerm)
+                    ->orWhereHas('tags', fn ($tags) => $tags->where('name', 'like', '%'.$searchTerm.'%'));
+            });
         }
 
         $perPage = (int) $request->input('per_page', 10);
@@ -104,12 +106,17 @@ class PostController extends Controller
      */
     public function show(string|int $id, Request $request): JsonResponse
     {
+        $viewer = $request->user('sanctum') ?? $request->user();
+
         $post = Post::with([
             'user',
             'category',
             'media',
-            'rootComments' => function ($query) {
-                $query->with(['user', 'replies.user'])->latest('id');
+            'tags',
+            'rootComments' => function ($query) use ($viewer) {
+                $query->withLikeData($viewer)
+                    ->with(['user', 'replies' => fn ($replies) => $replies->withLikeData($viewer)->with('user')])
+                    ->latest('id');
             },
         ])
             ->withCount(['comments', 'reactions', 'likes', 'insightfuls'])
@@ -165,6 +172,8 @@ class PostController extends Controller
                 'status' => $status,
             ]);
 
+            $post->syncTagNames($validated['tags'] ?? []);
+
             if ($request->hasFile('media')) {
                 foreach ($request->file('media') as $file) {
                     $mime = (string) $file->getMimeType();
@@ -192,7 +201,7 @@ class PostController extends Controller
 
         $moderation = $aiModeration->moderate($post);
 
-        $post->load(['user', 'category', 'media'])
+        $post->load(['user', 'category', 'media', 'tags'])
             ->loadCount(['comments', 'reactions', 'likes', 'insightfuls']);
 
         return response()->json([
@@ -221,10 +230,15 @@ class PostController extends Controller
         $validated = $request->validated();
 
         // Only staff may change a post's status, otherwise an author could republish a post held for review.
-        $attributes = collect($validated)->except($user->isModerator() ? ['media'] : ['media', 'status'])->toArray();
+        $attributes = collect($validated)->except($user->isModerator() ? ['media', 'tags'] : ['media', 'status', 'tags'])->toArray();
 
-        DB::transaction(function () use ($request, $attributes, $post) {
+        DB::transaction(function () use ($request, $attributes, $validated, $post) {
             $post->update($attributes);
+
+            // Tags live in their own table, so the post observer does not see them change.
+            if (array_key_exists('tags', $validated) && $post->syncTagNames($validated['tags'] ?? []) && $post->status === 'published') {
+                Realtime::feed('post.updated', ['post_id' => $post->id, 'author_id' => $post->user_id]);
+            }
 
             // Handle additional media uploads if provided
             if ($request->hasFile('media')) {
@@ -256,7 +270,7 @@ class PostController extends Controller
             $moderation = $aiModeration->moderate($post);
         }
 
-        $post->load(['user', 'category', 'media'])
+        $post->load(['user', 'category', 'media', 'tags'])
             ->loadCount(['comments', 'reactions', 'likes', 'insightfuls']);
 
         return response()->json([
