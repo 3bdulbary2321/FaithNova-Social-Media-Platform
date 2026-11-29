@@ -237,6 +237,9 @@ export function AuthProvider({ children }) {
         patchPost(payload.post_id, p => ({ ...p, stats: { ...p.stats, likes: payload.likes_count, insightfuls: payload.insightfuls_count } }));
       } else if (type === 'comment.changed') {
         patchPost(payload.post_id, p => ({ ...p, stats: { ...p.stats, commentsCount: payload.comments_count } }));
+      } else if (type === 'categories.changed') {
+        // An admin added, renamed or removed a topic: refresh the sidebar's topic list.
+        fetchCategories();
       } else if (type === 'user.updated') {
         new Set(loadedPosts().filter(p => p.author.id === payload.user_id).map(p => p.id)).forEach(id => refreshPost(id));
       }
@@ -261,7 +264,7 @@ export function AuthProvider({ children }) {
     }
 
     return () => echo.disconnect();
-  }, [token, user?.id, fetchNotifications, fetchSavedPosts]);
+  }, [token, user?.id, fetchNotifications, fetchSavedPosts, fetchCategories]);
 
   // Login handler
   const login = async (credentials) => {

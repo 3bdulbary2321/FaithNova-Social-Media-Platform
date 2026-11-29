@@ -67,17 +67,7 @@ class CategoryController extends Controller
      */
     public function store(StoreCategoryRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-
-        $slug = ! empty($validated['slug'])
-            ? Str::slug($validated['slug'])
-            : Str::slug($validated['name']);
-
-        $category = Category::create([
-            'name' => $validated['name'],
-            'slug' => $slug,
-            'description' => $validated['description'] ?? null,
-        ]);
+        $category = Category::create($request->validated());
 
         return response()->json([
             'status' => 'success',
@@ -91,13 +81,7 @@ class CategoryController extends Controller
      */
     public function update(UpdateCategoryRequest $request, Category $category): JsonResponse
     {
-        $validated = $request->validated();
-
-        if (! empty($validated['slug'])) {
-            $validated['slug'] = Str::slug($validated['slug']);
-        }
-
-        $category->update($validated);
+        $category->update($request->validated());
 
         return response()->json([
             'status' => 'success',
@@ -108,9 +92,19 @@ class CategoryController extends Controller
 
     /**
      * Remove the specified category from storage (Admin only).
+     * Deleting a topic would also delete every post in it, so only empty topics can be removed.
      */
     public function destroy(Category $category): JsonResponse
     {
+        $postsCount = $category->posts()->count();
+        if ($postsCount > 0) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "“{$category->name}” still has {$postsCount} ".Str::plural('post', $postsCount).'. Move or remove them before deleting this topic.',
+                'posts_count' => $postsCount,
+            ], 422);
+        }
+
         $category->delete();
 
         return response()->json([

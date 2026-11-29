@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { Bell, Flag, LayoutDashboard, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
+import { Bell, BookOpen, Flag, LayoutDashboard, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { moderation, TOKEN_KEY } from '../api/client';
 import { createEcho, emitRealtime } from '../api/realtime';
@@ -12,6 +12,7 @@ const NAV = [
   { to: '/reports', label: 'Reports', icon: Flag },
   { to: '/ai-moderation', label: 'AI Moderation', icon: Sparkles },
   { to: '/users', label: 'Users', icon: Users },
+  { to: '/topics', label: 'Topics', icon: BookOpen, adminOnly: true },
   { to: '/notifications', label: 'Notifications', icon: Bell },
 ];
 
@@ -68,7 +69,7 @@ export default function Layout() {
           </p>
         </div>
       </div>
-      {NAV.map(({ to, label, icon: Icon, end }) => (
+      {NAV.filter(item => !item.adminOnly || user.is_admin).map(({ to, label, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end} onClick={() => setMenuOpen(false)}
           className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-soft hover:text-ink'}`}>
           <Icon size={18} />{label}

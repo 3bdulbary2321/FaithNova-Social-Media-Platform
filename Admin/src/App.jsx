@@ -7,6 +7,7 @@ import Overview from './pages/Overview';
 import Reports from './pages/Reports';
 import UsersPage from './pages/Users';
 import Notifications from './pages/Notifications';
+import Topics from './pages/Topics';
 import AiModeration from './pages/AiModeration';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="reports" element={<Reports />} />
         <Route path="ai-moderation" element={<AiModeration />} />
         <Route path="users" element={<UsersPage />} />
+        {user.is_admin && <Route path="topics" element={<Topics />} />}
         <Route path="notifications" element={<Notifications />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

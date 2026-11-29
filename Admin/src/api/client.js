@@ -47,6 +47,14 @@ export const moderation = {
   sendNotification: body => api.post('/moderation/notifications/send', body).then(r => r.data),
 };
 
+/** Topics (categories) shown in the main platform's sidebar. Creating, editing and deleting is admin-only. */
+export const topics = {
+  list: () => api.get('/categories').then(r => r.data.data),
+  create: body => api.post('/categories', body).then(r => r.data.data),
+  update: (id, body) => api.put(`/categories/${id}`, body).then(r => r.data.data),
+  remove: id => api.delete(`/categories/${id}`).then(r => r.data),
+};
+
 /** Gemini calls can take a few seconds, so these requests get a longer timeout. */
 const AI_TIMEOUT = 45000;
 
