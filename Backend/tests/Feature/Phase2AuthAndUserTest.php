@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\RegistrationCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -14,17 +17,21 @@ class Phase2AuthAndUserTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Test user registration with valid data.
+     * Test user registration with valid data, confirmed with the emailed code.
      */
     public function test_user_can_register_successfully(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        Notification::fake();
+        $this->postJson('/api/auth/register', [
             'name' => 'Dr. Layla Hakeem',
             'username' => 'layla_hakeem',
             'email' => 'layla@faithnova.com',
             'password' => 'password123',
             'bio' => 'Neurobiologist researching synaptic plasticity.',
-        ]);
+        ])->assertStatus(202);
+        $code = Notification::sent(new AnonymousNotifiable, RegistrationCode::class)->last()->code;
+
+        $response = $this->postJson('/api/auth/register/verify', ['email' => 'layla@faithnova.com', 'code' => $code]);
 
         $response->assertStatus(201)
             ->assertJsonStructure([

@@ -61,7 +61,10 @@ Route::get('/status', function () {
 
 // Authentication (Registration & Login)
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
+    // Sign-up is two steps: details + emailed code, then the code confirms the email and creates the account.
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
+    Route::post('/register/verify', [AuthController::class, 'verifyRegistration'])->middleware('throttle:10,1');
+    Route::post('/register/resend', [AuthController::class, 'resendRegistrationCode'])->middleware('throttle:3,1');
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/google', [AuthController::class, 'google'])->middleware('throttle:10,1');
 });

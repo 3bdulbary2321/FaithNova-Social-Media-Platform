@@ -285,25 +285,44 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Register handler
+  // Sign-up step 1: send the details; the server emails a 6-digit code instead of creating the account.
   const register = async (userData) => {
     try {
-      const response = await api.post('/auth/register', userData);
-      const { token: newToken, user: rawUser } = response.data;
-      const newUser = normalizeUser(rawUser);
+      const { data } = await api.post('/auth/register', userData);
+      return { success: true, verificationRequired: true, email: data.email, message: data.message, resendIn: data.resend_available_in };
+    } catch (error) {
+      const msg = error.response?.status === 429 ? 'Too many attempts. Please wait a minute and try again.' : error.response?.data?.message || 'Registration failed. Please check your inputs.';
+      return { success: false, error: msg, validationErrors: error.response?.data?.errors };
+    }
+  };
 
-      localStorage.setItem('faithnova_token', newToken);
+  // Sign-up step 2: the emailed code confirms the address, creates the account and signs the member in.
+  const verifyRegistration = async ({ email, code }) => {
+    try {
+      const { data } = await api.post('/auth/register/verify', { email, code });
+      const newUser = normalizeUser(data.user);
+
+      localStorage.setItem('faithnova_token', data.token);
       localStorage.setItem('faithnova_user', JSON.stringify(newUser));
-      setToken(newToken);
+      setToken(data.token);
       setUser(newUser);
       closeAuthDialog();
 
       showToast(`Welcome to FaithNova, ${newUser.name}!`);
       return { success: true, user: newUser };
     } catch (error) {
-      const msg = error.response?.data?.message || 'Registration failed. Please check your inputs.';
-      showToast(msg);
-      return { success: false, error: msg, validationErrors: error.response?.data?.errors };
+      const msg = error.response?.status === 429 ? 'Too many attempts. Please wait a minute and try again.' : error.response?.data?.message || 'We couldn’t verify that code. Please try again.';
+      return { success: false, error: msg };
+    }
+  };
+
+  const resendRegistrationCode = async email => {
+    try {
+      const { data } = await api.post('/auth/register/resend', { email });
+      return { success: true, message: data.message, resendIn: data.resend_available_in };
+    } catch (error) {
+      const msg = error.response?.status === 429 ? 'Too many attempts. Please wait a minute and try again.' : error.response?.data?.message || 'We couldn’t send a new code. Please try again.';
+      return { success: false, error: msg };
     }
   };
 
@@ -511,6 +530,8 @@ export function AuthProvider({ children }) {
         isAuthDialogOpen, openAuthDialog, closeAuthDialog, requireAuth, loginWithGoogle,
         login,
         register,
+        verifyRegistration,
+        resendRegistrationCode,
         logout,
         updateProfile,
         completeOnboarding,

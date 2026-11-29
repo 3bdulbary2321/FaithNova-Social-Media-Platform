@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\User;
+use App\Notifications\RegistrationCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -30,13 +33,17 @@ class OnboardingTest extends TestCase
 
     public function test_new_accounts_need_onboarding_until_the_welcome_questions_are_answered(): void
     {
+        Notification::fake();
         $this->postJson('/api/auth/register', [
             'name' => 'New Member',
             'username' => 'new_member',
             'email' => 'new@example.com',
             'password' => 'password123',
             'institution' => 'Al-Mustansiriya University',
-        ])->assertCreated()->assertJsonPath('user.needs_onboarding', true)->assertJsonPath('user.institution', 'Al-Mustansiriya University');
+        ])->assertStatus(202);
+        $code = Notification::sent(new AnonymousNotifiable, RegistrationCode::class)->last()->code;
+
+        $this->postJson('/api/auth/register/verify', ['email' => 'new@example.com', 'code' => $code])->assertCreated()->assertJsonPath('user.needs_onboarding', true)->assertJsonPath('user.institution', 'Al-Mustansiriya University');
 
         $member = User::factory()->create();
         $this->actingAs($member)->getJson('/api/auth/me')->assertOk()->assertJsonPath('user.needs_onboarding', false);

@@ -346,6 +346,15 @@ body:has(dialog[open]) { overflow: hidden; }
 .auth-switch { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
 .auth-switch a { color: var(--accent); font-weight: 650; margin-left: 3px; }
 .optional { font-weight: 400; color: var(--muted); font-size: 11px; }
+.verify-intro { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); font-size: 13px; line-height: 1.7; }
+.verify-intro > svg { flex-shrink: 0; color: var(--accent); margin-top: 2px; }
+.verify-intro strong { overflow-wrap: anywhere; }
+.auth-details { display: grid; gap: 16px; }
+.auth-details[hidden] { display: none; }
+.editor-form input.code-input:not([type='checkbox']):not([type='file']):not([type='radio']) { font-size: 24px; letter-spacing: 10px; text-align: center; font-variant-numeric: tabular-nums; }
+.verify-actions { display: flex; justify-content: space-between; gap: 12px; }
+.verify-actions .text-button:disabled { color: var(--muted); cursor: default; }
+.form-notice { padding: 12px 14px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
 .profile-page { max-width: 900px; margin: auto; }
 .profile-cover { height: 150px; background: var(--hero); border-radius: 14px 14px 0 0; position: relative; overflow: hidden; }
 .profile-cover::after { content: ''; position: absolute; width: 280px; height: 280px; border-radius: 50%; border: 1px solid var(--accent); right: 60px; top: -90px; opacity: .15; box-shadow: 0 0 0 40px var(--hero), 0 0 0 41px var(--accent); }
