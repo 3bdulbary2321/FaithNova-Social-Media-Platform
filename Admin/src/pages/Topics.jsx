@@ -4,6 +4,7 @@ import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { errorMessage, topics } from '../api/client';
 import { PageHeader } from '../components/Layout';
 import Modal from '../components/Modal';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
@@ -52,32 +53,6 @@ function TopicForm({ topic, onClose, onSaved }) {
         </label>
         {error && <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
       </form>
-    </Modal>
-  );
-}
-
-function DeleteTopic({ topic, onClose, onDeleted }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const remove = async () => {
-    setBusy(true); setError('');
-    try {
-      await topics.remove(topic.id);
-      onDeleted(topic);
-    } catch (failure) {
-      setError(errorMessage(failure, 'Could not delete the topic.'));
-      setBusy(false);
-    }
-  };
-  return (
-    <Modal title="Delete topic?" onClose={onClose}
-      footer={<>
-        <button type="button" className="btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
-        <button type="button" className="btn-danger" onClick={remove} disabled={busy || Boolean(error)}>{busy ? 'Deleting…' : 'Delete topic'}</button>
-      </>}>
-      <p className="text-sm">“{topic.name}” will disappear from the platform’s sidebar, and members who follow it will stop seeing it in their interests.</p>
-      <p className="text-sm text-muted">Topics that still contain posts can’t be deleted, so no discussions are lost.</p>
-      {error && <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
     </Modal>
   );
 }
@@ -140,7 +115,13 @@ export default function Topics() {
         )}
 
       {editing && <TopicForm topic={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={saved} />}
-      {deleting && <DeleteTopic topic={deleting} onClose={() => setDeleting(null)} onDeleted={deleted} />}
+      {deleting && <ConfirmDialog title="Delete topic?" confirmLabel="Delete topic" busyLabel="Deleting…"
+        message={`“${deleting.name}” will disappear from the platform’s sidebar, and members who follow it will stop seeing it in their interests. Topics that still contain posts can’t be deleted, so no discussions are lost.`}
+        onConfirm={async () => {
+          try { await topics.remove(deleting.id); } catch (failure) { throw new Error(errorMessage(failure, 'Could not delete the topic.')); }
+          deleted(deleting);
+        }}
+        onClose={() => setDeleting(null)} />}
     </>
   );
 }

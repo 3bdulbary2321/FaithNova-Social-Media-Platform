@@ -7,6 +7,7 @@ import { moderation, TOKEN_KEY } from '../api/client';
 import { createEcho, emitRealtime } from '../api/realtime';
 import { useLiveRefresh } from '../hooks/useLiveRefresh';
 import Avatar from './Avatar';
+import ConfirmDialog from './ConfirmDialog';
 
 const NAV = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -21,6 +22,7 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const [unread, setUnread] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const notify = useToast();
 
   const refreshUnread = useCallback(() => {
@@ -78,7 +80,7 @@ export default function Layout() {
           <p className="truncate text-sm font-semibold">{user.name}</p>
           <p className="text-xs capitalize text-muted">{user.role}</p>
         </div>
-        <button type="button" onClick={logout} className="rounded-lg p-1.5 text-muted hover:bg-soft hover:text-danger" aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>
+        <button type="button" onClick={() => { setMenuOpen(false); setConfirmingSignOut(true); }} className="rounded-lg p-1.5 text-muted hover:bg-soft hover:text-danger" aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>
       </div>
     </nav>
   );
@@ -102,6 +104,9 @@ export default function Layout() {
 
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <Outlet context={{ notify, refreshUnread }} />
+        {confirmingSignOut && <ConfirmDialog tone="neutral" title="Sign out?" confirmLabel="Sign out" busyLabel="Signing out…"
+          message="You’ll need your password and a new Google Authenticator code to sign back in to the moderation dashboard."
+          onConfirm={logout} onClose={() => setConfirmingSignOut(false)} />}
       </main>
     </div>
   );
