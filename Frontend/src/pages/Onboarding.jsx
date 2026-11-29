@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Camera, Check, Orbit } from 'lucide-react';
 import Avatar from '../components/Avatar';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 
 // Values must match User::REFERRAL_SOURCES on the backend.
@@ -81,6 +82,7 @@ export default function Onboarding() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const headingRef = useRef(null);
   const preview = useMemo(() => (answers.avatarFile ? URL.createObjectURL(answers.avatarFile) : null), [answers.avatarFile]);
 
@@ -181,7 +183,7 @@ export default function Onboarding() {
   return <div className="onboarding-page">
     <header className="onboarding-top">
       <span className="brand"><span className="brand-mark"><Orbit size={22} /></span><span>Faith<span className="brand-accent">Nova</span></span></span>
-      <button type="button" className="text-button" onClick={logout}>Sign out</button>
+      <button type="button" className="text-button" onClick={() => setConfirmingLogout(true)}>Sign out</button>
     </header>
     <main className="onboarding-card">
       <div className="onboarding-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1}>{steps.map((item, index) => <span key={item.id} className={index <= step ? 'is-done' : ''} />)}</div>
@@ -202,5 +204,7 @@ export default function Onboarding() {
         </div>
       </form>
     </main>
+    <ConfirmDialog open={confirmingLogout} onClose={() => setConfirmingLogout(false)} onConfirm={logout} tone="neutral"
+      title="Sign out?" message="Your answers on these welcome slides won’t be saved. You’ll see them again next time you sign in." confirmLabel="Sign out" busyLabel="Signing out…" />
   </div>;
 }

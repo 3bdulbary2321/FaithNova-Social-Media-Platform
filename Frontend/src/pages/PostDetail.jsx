@@ -33,8 +33,10 @@ function PostReader({ postId }) {
   }, [post?.id, hash]);
   if (!post) return <div className="empty-state"><h1>{removed ? 'This discussion was removed' : loading ? 'Loading discussion…' : 'Discussion not found'}</h1><p>{loading ? 'Getting the latest conversation.' : 'This post may have been removed or is currently unavailable.'}</p><Link to="/" className="button primary">Back to community</Link></div>;
   return <div className="detail-page"><Link className="back-link" to="/"><ArrowLeft size={16} />Back to discussions</Link><PostCard key={`${post.id}-${remote ? 'loaded' : 'cached'}`} post={post} expanded /><div id="discussion" className="discussion-section"><CommentSection key={post.id} comments={post.comments} onAddComment={async comment => {
-    try { await api.post(`/posts/${post.id}/comments`, { content: comment.text, parent_id: comment.parentId || null }); }
-    catch { showToast('Your comment is visible in this session only. It could not be saved to the server.'); }
+    try {
+      await api.post(`/posts/${post.id}/comments`, { content: comment.text, parent_id: comment.parentId || null });
+      showToast(comment.parentId ? 'Your reply was posted.' : 'Your comment was posted.');
+    } catch { showToast('Your comment could not be saved. Please try again.', { type: 'error' }); }
   }} /></div></div>;
 }
 

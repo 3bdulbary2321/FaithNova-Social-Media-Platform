@@ -4,12 +4,12 @@ import TopNavbar from '../components/TopNavbar';
 import LeftSidebar from '../components/LeftSidebar';
 import MobileBottomBar from '../components/MobileBottomBar';
 import CreatePostModal from '../components/CreatePostModal';
-import { X, CheckCircle2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function MainLayout() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const { isCreateModalOpen, closeCreateModal, toastMessage, isAuthenticated, user } = useAuth();
+  const { isCreateModalOpen, closeCreateModal, isAuthenticated, user } = useAuth();
   const location = useLocation();
   const { pathname, hash } = location;
   const drawerRef = useRef(null);
@@ -33,7 +33,6 @@ export default function MainLayout() {
       </div>
       <MobileBottomBar />
       <CreatePostModal isOpen={isCreateModalOpen} onClose={closeCreateModal} />
-      {toastMessage && <div className="toast" role="status"><CheckCircle2 size={19} /><span>{toastMessage}</span></div>}
     </div>
   );
 }

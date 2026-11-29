@@ -65,8 +65,8 @@ export default function UserProfile() {
 
   const share = async () => {
     if (!requireAuth()) return;
-    try { await navigator.clipboard.writeText(`${window.location.origin}/profile/${user.username}`); showToast('Profile link copied.'); }
-    catch { showToast('Could not copy the link. Please copy the page address.'); }
+    try { await navigator.clipboard.writeText(`${window.location.origin}/profile/${user.username}`); showToast('Profile link copied to your clipboard.'); }
+    catch { showToast('Could not copy the link. Please copy the page address.', { type: 'error' }); }
   };
   const toggleFollow = async () => {
     if (!requireAuth()) return;
@@ -74,9 +74,10 @@ export default function UserProfile() {
     try {
       const { data } = await api.post(`/users/${user.id}/follow`);
       setFollowing(data.following);
+      showToast(data.following ? `You’re now following ${user.name}.` : `You unfollowed ${user.name}.`, data.following ? {} : { type: 'info' });
       setProfile(prev => ({ ...prev, stats: { ...prev.stats, followers_count: data.followers_count } }));
     } catch (failure) {
-      showToast(failure.response?.data?.message || 'Could not update follow. Please try again.');
+      showToast(failure.response?.data?.message || 'Could not update follow. Please try again.', { type: 'error' });
     } finally { setFollowBusy(false); }
   };
   const save = async event => {

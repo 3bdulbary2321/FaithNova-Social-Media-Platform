@@ -14,10 +14,12 @@ import {
   BookOpen, 
   Atom, 
   Info,
-  Clock
+  Clock,
+  Trash2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ReportModal from './ReportModal';
+import ConfirmDialog from './ConfirmDialog';
 import Avatar from './Avatar';
 
 // Recursive / Nested Single Comment Item Component
@@ -25,7 +27,8 @@ function CommentItem({
   comment, 
   depth = 0, 
   onAddReply, 
-  onReport 
+  onReport,
+  onDelete
 }) {
   const { user, requireAuth, isAuthenticated } = useAuth();
   const [isReplying, setIsReplying] = useState(false);
@@ -38,6 +41,7 @@ function CommentItem({
   useEffect(() => { setLikes(comment.likes || 0); setIsLiked(Boolean(comment.isLiked)); }, [comment.likes, comment.isLiked]);
   // Comments added in this session get their real id once the discussion reloads from the server.
   const isSaved = typeof comment.id === 'number';
+  const isOwnComment = isSaved && Boolean(user?.id) && comment.author.id === user.id;
 
   const handleLike = async () => {
     if (liking || !requireAuth()) return;
@@ -164,14 +168,26 @@ function CommentItem({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Report */}
-            <button
-              onClick={() => onReport(comment)}
-              title="Report comment for charter breach"
-              className="text-slate-400 hover:text-rose-500 p-1 rounded transition-colors"
-            >
-              <Flag className="w-3 h-3" />
-            </button>
+            {/* Delete (own comments) or Report (everyone else's) */}
+            {isOwnComment ? (
+              <button
+                onClick={() => onDelete(comment)}
+                title="Delete comment"
+                aria-label="Delete comment"
+                className="text-slate-400 hover:text-rose-500 p-1 rounded transition-colors"
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
+            ) : (
+              <button
+                onClick={() => onReport(comment)}
+                title="Report comment for charter breach"
+                aria-label="Report comment"
+                className="text-slate-400 hover:text-rose-500 p-1 rounded transition-colors"
+              >
+                <Flag className="w-3 h-3" />
+              </button>
+            )}
 
             {/* Collapse/Expand Replies Toggle */}
             {hasReplies && (
@@ -242,6 +258,7 @@ function CommentItem({
               depth={depth + 1}
               onAddReply={onAddReply}
               onReport={onReport}
+              onDelete={onDelete}
             />
           ))}
         </div>
@@ -258,6 +275,19 @@ export default function CommentSection({ comments = [], onAddComment }) {
   useEffect(() => { setCommentList(comments); }, [comments]);
   const [newComment, setNewComment] = useState('');
   const [reportTarget, setReportTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  // Remove a comment (and, like the server, its replies) from the list once the server has deleted it.
+  const deleteComment = async () => {
+    try {
+      await api.delete(`/comments/${deleteTarget.id}`);
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Could not delete the comment. Please try again.');
+    }
+    const without = list => list.filter(item => item.id !== deleteTarget.id).map(item => ({ ...item, replies: without(item.replies || []) }));
+    setCommentList(without);
+    showToast('Your comment was deleted.', { type: 'info' });
+  };
   const [isReportOpen, setIsReportOpen] = useState(false);
 
   // Add top-level comment
@@ -384,6 +414,7 @@ export default function CommentSection({ comments = [], onAddComment }) {
               depth={0}
               onAddReply={handleAddReply}
               onReport={handleOpenReport}
+              onDelete={setDeleteTarget}
             />
           ))
         ) : (
@@ -394,6 +425,13 @@ export default function CommentSection({ comments = [], onAddComment }) {
       </div>
 
       {/* 4. Report Modal for Comments */}
+      <ConfirmDialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} onConfirm={deleteComment}
+        title="Delete this comment?"
+        message={deleteTarget?.replies?.length
+          ? `Your comment and its ${deleteTarget.replies.length} ${deleteTarget.replies.length === 1 ? 'reply' : 'replies'} will be permanently removed. This can’t be undone.`
+          : 'Your comment will be permanently removed. This can’t be undone.'}
+        confirmLabel="Delete comment" busyLabel="Deleting…" />
+
       {reportTarget && (
         <ReportModal
           isOpen={isReportOpen}
@@ -406,7 +444,7 @@ export default function CommentSection({ comments = [], onAddComment }) {
           onSubmitReport={async (data) => {
             if (!requireAuth()) throw new Error('Please sign in to report a comment.');
             await api.post('/reports', { reportable_type: 'comment', reportable_id: reportTarget.id, reason: data.reason, notes: data.notes || null });
-            showToast('Comment report sent to the moderation team.');
+            showToast('Thanks for letting us know. Our moderation team will review this comment.');
           }}
         />
       )}

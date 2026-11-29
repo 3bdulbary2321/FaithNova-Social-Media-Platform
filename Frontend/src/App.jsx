@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
+import Toaster from './components/Toaster';
 import AuthDialog from './components/AuthDialog';
 import RequireSession from './components/RequireSession';
 import MainLayout from './layouts/MainLayout';
@@ -19,6 +20,7 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <AuthDialog />
+          <Toaster />
           <Routes>
             {/* Standalone Split-Screen Auth Page */}
             <Route path="/auth" element={<AuthPage />} />

@@ -48,7 +48,8 @@ export function AuthProvider({ children }) {
 
   // Global Create Post Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const toastSequence = useRef(0);
 
   const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
   const openAuthDialog = useCallback(() => setIsAuthDialogOpen(true), []);
@@ -83,12 +84,17 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const showToast = (message) => {
-    setToastMessage(message);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-  };
+  /**
+   * Show a toast in the bottom-left corner. Options: type ('success' | 'error' | 'info') and
+   * action ({ label, to } to open a page, or { label, onClick } e.g. "Undo"). At most three show at once.
+   */
+  const showToast = useCallback((message, { type = 'success', action } = {}) => {
+    toastSequence.current += 1;
+    const id = toastSequence.current;
+    setToasts(current => [...current.filter(toast => toast.message !== message), { id, message, type, action }].slice(-3));
+    return id;
+  }, []);
+  const dismissToast = useCallback(id => setToasts(current => current.filter(toast => toast.id !== id)), []);
 
   // Fetch current user from /auth/me on mount if token exists
   useEffect(() => {
@@ -258,7 +264,7 @@ export function AuthProvider({ children }) {
           localStorage.removeItem('faithnova_token');
           localStorage.removeItem('faithnova_user');
           window.dispatchEvent(new Event('faithnova_auth_expired'));
-          latest.current.showToast(`Your account has been blocked by the moderation team${reason ? `: ${reason}` : '.'}`);
+          latest.current.showToast(`Your account has been blocked by the moderation team${reason ? `: ${reason}` : '.'}`, { type: 'error' });
         }
       });
     }
@@ -279,11 +285,10 @@ export function AuthProvider({ children }) {
       setUser(newUser);
       closeAuthDialog();
 
-      showToast(`Welcome back, ${newUser.name}! Fellowship session active.`);
+      showToast(`Welcome back, ${newUser.name}!`);
       return { success: true, user: newUser };
     } catch (error) {
       const msg = error.response?.data?.message || 'Login failed. Please check your credentials.';
-      showToast(msg);
       return { success: false, error: msg, validationErrors: error.response?.data?.errors };
     }
   };
@@ -355,8 +360,20 @@ export function AuthProvider({ children }) {
       setToken(null);
       setUser(guestUser);
       setSavedPosts([]); setNotifications([]); setUnreadCount(0); setIsCreateModalOpen(false);
-      showToast('Logged out successfully.');
+      showToast('You’ve been logged out.', { type: 'info' });
     }
+  };
+
+  // Delete one of the member's own posts. Throws so a confirmation dialog can show the error.
+  const deletePost = async postId => {
+    try {
+      await api.delete(`/posts/${postId}`);
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Could not delete the post. Please try again.');
+    }
+    setPosts(prev => prev.filter(p => p.id !== postId));
+    setSavedPosts(prev => prev.filter(p => p.id !== postId));
+    showToast('Your post was deleted.', { type: 'info' });
   };
 
   // Update profile handler (supports avatar file upload)
@@ -369,11 +386,11 @@ export function AuthProvider({ children }) {
       const updatedUser = normalizeUser(response.data.user);
       setUser(updatedUser);
       localStorage.setItem('faithnova_user', JSON.stringify(updatedUser));
-      showToast('Academic profile updated successfully.');
+      showToast('Your profile has been updated.');
       return { success: true, user: updatedUser };
     } catch (error) {
       const msg = error.response?.data?.message || 'Failed to update profile.';
-      showToast(msg);
+      showToast(msg, { type: 'error' });
       return { success: false, error: msg };
     }
   };
@@ -453,13 +470,13 @@ export function AuthProvider({ children }) {
         return { success: false, error: response.data.message };
       }
       if (outcome === 'review' || outcome === 'checking') {
-        showToast(response.data.message);
+        showToast(response.data.message, { type: 'info' });
         return { success: true, post: createdPost, pendingReview: true };
       }
 
       if (createdPost) {
         setPosts((prev) => [createdPost, ...prev]);
-        showToast(`Synthesis "${createdPost.title.slice(0, 35)}..." published successfully!`);
+        showToast('Your post is now live.', { action: { label: 'View', to: `/post/${createdPost.id}` } });
         return { success: true, post: createdPost };
       }
     } catch (error) {
@@ -496,10 +513,11 @@ export function AuthProvider({ children }) {
     try {
       const { data } = await api.post('/notifications/read');
       setUnreadCount(data.unread_count ?? 0);
+      showToast('All notifications marked as read.');
     } catch {
       setNotifications(previous.notifications);
       setUnreadCount(previous.unreadCount);
-      showToast('Could not mark notifications as read. Please try again.');
+      showToast('Could not mark notifications as read. Please try again.', { type: 'error' });
     }
   };
 
@@ -513,11 +531,16 @@ export function AuthProvider({ children }) {
       if (wasSaved) await api.delete(`/posts/${postId}/bookmark`);
       else await api.post(`/posts/${postId}/bookmark`);
       if (!post && !wasSaved) fetchSavedPosts();
+      if (wasSaved) showToast('Removed from your saved posts.', { type: 'info', action: { label: 'Undo', onClick: () => toggleBookmarkRef.current(postId) } });
+      else showToast('Post saved.', { action: { label: 'View saved', to: '/saved' } });
     } catch {
       fetchSavedPosts();
-      showToast(wasSaved ? 'Could not remove this post from your saved list.' : 'Could not save this post. Please try again.');
+      showToast(wasSaved ? 'Could not remove this post from your saved list.' : 'Could not save this post. Please try again.', { type: 'error' });
     }
   };
+
+  const toggleBookmarkRef = useRef(toggleBookmark);
+  toggleBookmarkRef.current = toggleBookmark;
 
   const openCreateModal = () => { if (requireAuth()) setIsCreateModalOpen(true); };
   const closeCreateModal = () => setIsCreateModalOpen(false);
@@ -536,6 +559,7 @@ export function AuthProvider({ children }) {
         verifyRegistration,
         resendRegistrationCode,
         logout,
+        deletePost,
         updateProfile,
         completeOnboarding,
         notifications,
@@ -557,8 +581,9 @@ export function AuthProvider({ children }) {
         isCreateModalOpen,
         openCreateModal,
         closeCreateModal,
-        toastMessage,
+        toasts,
         showToast,
+        dismissToast,
       }}
     >
       {children}
