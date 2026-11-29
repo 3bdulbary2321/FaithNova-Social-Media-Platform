@@ -33,6 +33,17 @@ function suggestUsername(user) {
   return (user.name || '').normalize('NFKD').replace(/[^a-zA-Z0-9\s_]/g, '').trim().toLowerCase().replace(/\s+/g, '_').slice(0, 30);
 }
 
+/**
+ * Only ask what the member hasn't already told us. Email sign-up collects name, username and (optionally) institution,
+ * so those slides are left out; Google sign-ups still choose a username because theirs is generated.
+ * The skipped answers are still sent, pre-filled from the account, so nothing already saved is lost.
+ */
+function stepsFor(user) {
+  const hasProfile = Boolean(user.name?.trim()) && USERNAME_PATTERN.test(user.username || '') && !user.username.startsWith('member_');
+  const hasInstitution = Boolean(user.institutionName?.trim());
+  return STEPS.filter(item => !(item.id === 'profile' && hasProfile) && !(item.id === 'institution' && hasInstitution));
+}
+
 function initialAnswers(user) {
   return {
     name: user.id ? user.name : '',
@@ -65,6 +76,8 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState('forward');
   const [answers, setAnswers] = useState(() => initialAnswers(user));
+  // Decided once, so editing an answer never makes a slide appear or disappear mid-way.
+  const [steps] = useState(() => stepsFor(user));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,8 +92,8 @@ export default function Onboarding() {
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (!user.needsOnboarding) return <Navigate to={returnTo} replace />;
 
-  const current = STEPS[step];
-  const isLast = step === STEPS.length - 1;
+  const current = steps[step];
+  const isLast = step === steps.length - 1;
   const set = (key, value) => { setAnswers(previous => ({ ...previous, [key]: value })); setErrors({}); setFormError(''); };
   const goTo = (index, way) => { setDirection(way); setStep(index); setErrors({}); setFormError(''); };
 
@@ -100,7 +113,7 @@ export default function Onboarding() {
     if (result.success) return; // The guard above sends the member on once `needsOnboarding` turns false.
 
     const fieldErrors = Object.fromEntries(Object.entries(result.validationErrors).map(([key, messages]) => [key.split('.')[0], messages[0]]));
-    const errorStep = STEPS.findIndex(item => Object.keys(fieldErrors).some(key => STEP_FOR_FIELD[key] === item.id));
+    const errorStep = steps.findIndex(item => Object.keys(fieldErrors).some(key => STEP_FOR_FIELD[key] === item.id));
     if (errorStep >= 0) { goTo(errorStep, 'back'); setErrors(fieldErrors); }
     else setFormError(result.error);
   };
@@ -171,8 +184,8 @@ export default function Onboarding() {
       <button type="button" className="text-button" onClick={logout}>Sign out</button>
     </header>
     <main className="onboarding-card">
-      <div className="onboarding-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>{STEPS.map((item, index) => <span key={item.id} className={index <= step ? 'is-done' : ''} />)}</div>
-      <p className="eyebrow">Step {step + 1} of {STEPS.length}</p>
+      <div className="onboarding-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1}>{steps.map((item, index) => <span key={item.id} className={index <= step ? 'is-done' : ''} />)}</div>
+      <p className="eyebrow">Step {step + 1} of {steps.length}</p>
       <form key={current.id} className={`editor-form onboarding-slide slide-${direction}`} onSubmit={next} noValidate>
         <div>
           <h1 ref={headingRef} tabIndex={-1}>{current.title}</h1>
