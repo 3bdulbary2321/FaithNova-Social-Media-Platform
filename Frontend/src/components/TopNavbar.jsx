@@ -15,7 +15,27 @@ export default function TopNavbar({ onToggleMobileNav, isMobileNavOpen }) {
   const [popover, setPopover] = useState(null);
   const searchRef = useRef(null);
   const actionsRef = useRef(null);
-  useEffect(() => { setQuery(params.get('q') || ''); }, [params]);
+  // Follow the address bar (back/forward, tag links) without undoing what is being typed, e.g. a trailing space.
+  useEffect(() => {
+    const fromUrl = params.get('q') || '';
+    setQuery(current => (current.trim() === fromUrl.trim() ? current : fromUrl));
+  }, [params]);
+  // Live search: results update as you type, after a short pause.
+  useEffect(() => {
+    const term = query.trim();
+    const onHome = location.pathname === '/';
+    if (term === (params.get('q') || '').trim() && (onHome || !term)) return undefined;
+    const timer = setTimeout(() => {
+      if (!term) {
+        if (onHome) { const next = new URLSearchParams(params); next.delete('q'); navigate({ pathname: '/', search: next.toString() }, { replace: true }); }
+        return;
+      }
+      const next = onHome ? new URLSearchParams(params) : new URLSearchParams();
+      next.set('q', term);
+      navigate({ pathname: '/', search: next.toString() }, { replace: onHome });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const handleKey = event => {
       if ((event.metaKey || event.ctrlKey) && event.key === 'k') { event.preventDefault(); searchRef.current?.focus(); }
@@ -40,7 +60,13 @@ export default function TopNavbar({ onToggleMobileNav, isMobileNavOpen }) {
           <button className="button primary topbar-create" onClick={openCreateModal}><Plus size={17} />Create post</button>
           <button className="icon-button" onClick={toggleTheme} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} title={isDark ? 'Light mode' : 'Dark mode'}>{isDark ? <Sun size={19} /> : <Moon size={19} />}</button>
           <div className="popover-anchor"><button className="icon-button notification-button" onClick={() => { if (requireAuth()) setPopover(popover === 'notifications' ? null : 'notifications'); }} aria-label={`Notifications, ${unreadCount} unread`} aria-expanded={popover === 'notifications'}><Bell size={19} />{unreadCount > 0 && <span className="notification-dot" />}</button>
-            {popover === 'notifications' && <section className="popover notifications-panel" aria-label="Notifications"><div className="popover-heading"><h2>Notifications</h2><button className="text-button" onClick={markAllNotificationsAsRead}>Mark all read</button></div><div className="notification-list">{notifications.length ? notifications.map(item => <div className={`notification-item ${item.isUnread ? 'unread' : ''}`} key={item.id}><Avatar name={item.sender?.name || 'FaithNova team'} /><div><p><strong>{item.title}</strong></p>{item.body && <p dir="auto">{item.body}</p>}<small>{item.sender?.name ? `${item.sender.name} · ` : ''}{item.time}</small></div></div>) : <p className="notification-empty">You’re all caught up. Updates from the moderation team will appear here.</p>}</div></section>}
+            {popover === 'notifications' && <section className="popover notifications-panel" aria-label="Notifications"><div className="popover-heading"><h2>Notifications</h2><button className="text-button" onClick={markAllNotificationsAsRead}>Mark all read</button></div><div className="notification-list">{notifications.length ? notifications.map(item => {
+              const content = <><Avatar src={item.sender?.avatar} name={item.sender?.name || 'FaithNova team'} /><div><p><strong>{item.title}</strong></p>{item.body && <p dir="auto">{item.body}</p>}<small>{item.sender?.name ? `${item.sender.name} · ` : ''}{item.time}</small></div></>;
+              const className = `notification-item ${item.isUnread ? 'unread' : ''}`;
+              return item.link
+                ? <Link key={item.id} to={item.link} className={className} onClick={() => setPopover(null)}>{content}</Link>
+                : <div key={item.id} className={className}>{content}</div>;
+            }) : null}</div></section>}
           </div>
           {isAuthenticated
             ? <div className="popover-anchor"><button className="icon-button account-button" aria-label="Account menu" aria-expanded={popover === 'profile'} onClick={() => setPopover(popover === 'profile' ? null : 'profile')}><Avatar src={user.avatar} name={user.name} /></button>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Comment;
+use App\Support\CommunityNotifier;
 use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,10 @@ class CommentLikeController extends Controller
         $changes = $comment->likers()->toggle($request->user()->id);
         $liked = ! empty($changes['attached']);
         $likesCount = $comment->likers()->count();
+
+        if ($liked) {
+            CommunityNotifier::commentLiked($comment, $request->user());
+        }
 
         Realtime::feed('comment.liked', [
             'post_id' => $comment->post_id,

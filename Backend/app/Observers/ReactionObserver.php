@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Reaction;
+use App\Support\CommunityNotifier;
 use App\Support\Realtime;
 
 class ReactionObserver
@@ -13,6 +14,7 @@ class ReactionObserver
     public function created(Reaction $reaction): void
     {
         $this->broadcast($reaction);
+        CommunityNotifier::reacted($reaction);
     }
 
     /**
@@ -21,6 +23,10 @@ class ReactionObserver
     public function updated(Reaction $reaction): void
     {
         $this->broadcast($reaction);
+
+        if ($reaction->wasChanged('type')) {
+            CommunityNotifier::reacted($reaction);
+        }
     }
 
     /**

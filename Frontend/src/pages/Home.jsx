@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, SearchX, X } from 'lucide-react';
 import CategoryPills from '../components/CategoryPills';
@@ -6,6 +6,8 @@ import PostCard from '../components/PostCard';
 import CreatePostTrigger from '../components/CreatePostTrigger';
 import { useAuth } from '../context/AuthContext';
 import { filterFeed } from '../utils/feed';
+import api from '../api/axios';
+import { normalizePost } from '../api/normalizer';
 
 export default function Home() {
   const { posts, savedPosts, categories, isLoadingPosts, postsError, fetchPosts, hasMorePosts, loadMorePosts, user } = useAuth();
@@ -21,7 +23,23 @@ export default function Home() {
   const topic = slug ? categories.find(item => item.slug === slug) : null;
   // An unknown topic slug matches nothing rather than silently showing every post.
   const topicName = slug ? topic?.name ?? '\u0000' : undefined;
-  const filteredPosts = useMemo(() => filterFeed(saved ? savedPosts : posts, { category: selectedCategory, query: searchQuery, sort: sortBy, topic: topicName, interests: interestNames }), [posts, savedPosts, selectedCategory, searchQuery, sortBy, topicName, saved, interestNames]);
+  // Search the server as well, so results include posts that are not loaded in the feed yet.
+  const [serverResults, setServerResults] = useState({ query: '', posts: [], searching: false });
+  useEffect(() => {
+    const term = searchQuery.trim();
+    if (!term || saved) return undefined;
+    let active = true;
+    setServerResults(prev => ({ ...prev, searching: true }));
+    api.get('/posts/search', { params: { q: term, per_page: 50 } })
+      .then(({ data }) => { if (active) setServerResults({ query: term, posts: (data.data?.data || []).map(normalizePost), searching: false }); })
+      .catch(() => { if (active) setServerResults({ query: term, posts: [], searching: false }); });
+    return () => { active = false; };
+  }, [searchQuery, saved]);
+  const serverMatches = useMemo(() => (!saved && searchQuery.trim() && serverResults.query === searchQuery.trim() ? serverResults.posts : []), [saved, searchQuery, serverResults]);
+  const filteredPosts = useMemo(() => {
+    const source = saved ? savedPosts : [...posts, ...serverMatches.filter(match => !posts.some(post => post.id === match.id))];
+    return filterFeed(source, { category: selectedCategory, query: searchQuery, sort: sortBy, topic: topicName, interests: interestNames, matchedIds: serverMatches.map(post => post.id) });
+  }, [posts, savedPosts, serverMatches, selectedCategory, searchQuery, sortBy, topicName, saved, interestNames]);
   const topicDescription = topic?.description || `Discussions in ${topic?.name}.`;
   const updateFilter = (key, value) => {
     const next = new URLSearchParams(params);
@@ -40,6 +58,7 @@ export default function Home() {
         {!slug && <CategoryPills selectedCategory={selectedCategory} onSelectCategory={category => updateFilter('category', category)} />}
         {hasFilters && <div className="active-filters"><span>{filteredPosts.length} {filteredPosts.length === 1 ? 'result' : 'results'}{searchQuery ? ` for “${searchQuery}”` : ''}{selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}</span><button onClick={resetFilters}>Clear filters <X size={14} /></button></div>}
         {isLoadingPosts && <p className="loading-label" role="status">Loading discussions…</p>}
+        {!isLoadingPosts && serverResults.searching && searchQuery && <p className="loading-label" role="status">Searching all discussions…</p>}
         {postsError && !saved && <div className="empty-state" role="alert"><SearchX size={32} /><h3>Discussions didn’t load</h3><p>{postsError}</p><button className="button primary" onClick={() => fetchPosts()}>Try again</button></div>}
         {postsError && !saved ? null : isLoadingPosts && !filteredPosts.length ? null : filteredPosts.length ? <div className="post-list">{filteredPosts.map(post => <PostCard key={post.id} post={post} />)}</div> : <div className="empty-state"><SearchX size={32} /><h3>{saved && !hasFilters ? 'Your reading list starts here' : 'No discussions found'}</h3><p>{saved && !hasFilters ? 'Save a post using the bookmark button and find it here whenever you need it.' : 'Try another topic or a broader search to find a conversation.'}</p>{hasFilters ? <button className="button primary" onClick={resetFilters}>Clear filters</button> : <Link className="button primary" to="/">Explore discussions</Link>}</div>}
         {!saved && hasMorePosts && <div className="feed-end"><button className="button" disabled={isLoadingPosts} onClick={loadMorePosts}>{isLoadingPosts ? 'Loading…' : 'Load more discussions'}</button></div>}

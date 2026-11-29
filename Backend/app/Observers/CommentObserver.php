@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Comment;
+use App\Support\CommunityNotifier;
 use App\Support\Realtime;
 
 class CommentObserver
@@ -13,6 +14,7 @@ class CommentObserver
     public function created(Comment $comment): void
     {
         $this->broadcast($comment);
+        CommunityNotifier::commented($comment);
     }
 
     /**

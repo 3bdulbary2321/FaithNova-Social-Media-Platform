@@ -14,6 +14,8 @@ const normalizeNotification = item => ({
   title: item.title,
   body: item.body,
   sender: item.data?.sender || null,
+  // Where the notification leads: the post it is about, or the follower's profile.
+  link: item.data?.post_id ? `/post/${item.data.post_id}${item.data.comment_id ? '#discussion' : ''}` : item.data?.username ? `/profile/${item.data.username}` : null,
   isUnread: !item.read,
   time: item.created_at_human || '',
 });

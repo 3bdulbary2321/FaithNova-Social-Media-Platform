@@ -13,9 +13,11 @@ function postTime(post) {
 /**
  * Filter and order the feed. The 'for-you' sort lists posts from the member's chosen disciplines first, newest first within each group.
  */
-export function filterFeed(posts, { category = 'All', query = '', sort = 'latest', topic, interests = [] } = {}) {
+export function filterFeed(posts, { category = 'All', query = '', sort = 'latest', topic, interests = [], matchedIds = [] } = {}) {
   const q = query.trim().toLowerCase();
   const interesting = new Set(interests.map(name => name.toLowerCase()));
+  // Posts the server search matched, e.g. ones not loaded in the feed yet.
+  const serverMatches = new Set(matchedIds);
   const interestRank = post => (interesting.has(post.category.toLowerCase()) ? 0 : 1);
   const compare = (a, b) => {
     if (sort === 'insightful') return b.stats.insightfuls - a.stats.insightfuls;
@@ -28,6 +30,6 @@ export function filterFeed(posts, { category = 'All', query = '', sort = 'latest
     if (category !== 'All' && name !== category.toLowerCase()) return false;
     if (topic && name !== topic.toLowerCase()) return false;
     const text = [post.title, post.content, post.author.name, ...post.tags, post.religiousReference?.scripture, post.scientificReference?.citation].filter(Boolean).join(' ').toLowerCase();
-    return !q || text.includes(q);
+    return !q || text.includes(q) || serverMatches.has(post.id);
   }).sort(compare);
 }

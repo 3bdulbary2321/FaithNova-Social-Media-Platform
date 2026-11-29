@@ -18,6 +18,10 @@ test('searches titles, authors, tags, and references without case sensitivity', 
   for (const query of ['quantum', ' TARIQ ', '10.1000/example']) assert.deepEqual(ids(filterFeed(posts, { query })), [2]);
   assert.deepEqual(ids(filterFeed(posts, { query: 'cosmology' })), [1]);
 });
+test('keeps posts the server search matched even when the text does not contain the query', () => {
+  assert.deepEqual(ids(filterFeed(posts, { query: 'telescope', matchedIds: [3] })), [3]);
+  assert.deepEqual(ids(filterFeed(posts, { query: 'telescope', matchedIds: [3], category: 'Physics' })), []);
+});
 test('combines search and category filters', () => {
   assert.deepEqual(ids(filterFeed(posts, { category: 'Astronomy', query: 'cosmic' })), [1]);
   assert.deepEqual(filterFeed(posts, { category: 'Biology' }), []);

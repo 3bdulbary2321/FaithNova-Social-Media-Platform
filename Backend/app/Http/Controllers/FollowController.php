@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\CommunityNotifier;
 use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,10 @@ class FollowController extends Controller
         $result = $follower->following()->toggle($user->id);
         $isFollowing = ! empty($result['attached']);
         $followersCount = $user->followers()->count();
+
+        if ($isFollowing) {
+            CommunityNotifier::followed($follower, $user);
+        }
 
         Realtime::feed('user.follows', [
             'user_id' => $user->id,

@@ -5,7 +5,6 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 
 class UserResource extends JsonResource
 {
@@ -16,21 +15,12 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $avatarUrl = null;
-        if ($this->avatar) {
-            if (str_starts_with($this->avatar, 'http://') || str_starts_with($this->avatar, 'https://')) {
-                $avatarUrl = $this->avatar;
-            } else {
-                $avatarUrl = asset(Storage::url($this->avatar));
-            }
-        }
-
         return [
             'id' => $this->id,
             'name' => $this->name,
             'username' => $this->username,
             'email' => $this->email,
-            'avatar' => $avatarUrl,
+            'avatar' => $this->avatarUrl(),
             'bio' => $this->bio,
             'institution' => $this->institution,
             'interests' => $this->whenLoaded('interests', fn () => $this->interests->map(fn ($category) => [
