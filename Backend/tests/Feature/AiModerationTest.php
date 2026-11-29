@@ -198,7 +198,7 @@ class AiModerationTest extends TestCase
         ]);
         Http::fake(['generativelanguage.googleapis.com/*' => Http::failedConnection('Operation timed out')]);
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson("/api/moderation/ai/posts/{$post->id}/rescan")->assertStatus(502);
 
         $this->assertSame('published', $post->fresh()->status);
@@ -214,7 +214,7 @@ class AiModerationTest extends TestCase
 
     public function test_staff_posts_and_disabled_moderation_skip_the_ai(): void
     {
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson('/api/posts', ['title' => 'Notice', 'content' => 'Staff text', 'category_id' => $this->category->id])
             ->assertCreated()->assertJsonPath('moderation.outcome', 'skipped');
 
@@ -244,14 +244,14 @@ class AiModerationTest extends TestCase
 
     public function test_only_admins_can_change_settings_and_thresholds_must_be_ordered(): void
     {
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->getJson('/api/moderation/ai/settings')->assertOk()
             ->assertJsonPath('data.delete_threshold', 50)
             ->assertJsonPath('data.review_threshold', 40)
             ->assertJsonPath('data.gemini_configured', true);
         $this->putJson('/api/moderation/ai/settings', ['delete_threshold' => 70])->assertForbidden();
 
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->admin, [User::STAFF_TOKEN_ABILITY]);
         $this->putJson('/api/moderation/ai/settings', ['delete_threshold' => 30])->assertUnprocessable();
         $this->putJson('/api/moderation/ai/settings', ['delete_threshold' => 70, 'review_threshold' => 55, 'policy' => 'Be kind.'])
             ->assertOk()
@@ -278,7 +278,7 @@ class AiModerationTest extends TestCase
         $held = $make('pending');
         $removed = $make('rejected');
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->getJson('/api/moderation/ai/posts?filter=review')->assertOk()
             ->assertJsonPath('data.data.0.id', $held->id)
             ->assertJsonPath('data.data.0.ai_score', 45)
@@ -310,7 +310,7 @@ class AiModerationTest extends TestCase
         $make('published', null);
         $make('pending', 20);
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->getJson('/api/moderation/ai/posts?filter=passed')->assertOk()
             ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.id', $passed->id)
@@ -321,7 +321,7 @@ class AiModerationTest extends TestCase
     {
         $this->fakeGeminiScore(45, 'Possibly off-topic.');
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson('/api/moderation/ai/test', ['content' => 'What do you think about football?'])
             ->assertOk()
             ->assertJsonPath('data.score', 45)

@@ -17,9 +17,13 @@ class Phase4InteractionTest extends TestCase
     use RefreshDatabase;
 
     protected User $author;
+
     protected User $reader;
+
     protected User $moderator;
+
     protected Category $category;
+
     protected Post $post;
 
     protected function setUp(): void
@@ -190,7 +194,7 @@ class Phase4InteractionTest extends TestCase
         $unauth->assertStatus(403);
 
         // Moderator can delete
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $modDelete = $this->deleteJson("/api/comments/{$comment->id}");
         $modDelete->assertStatus(200);
 

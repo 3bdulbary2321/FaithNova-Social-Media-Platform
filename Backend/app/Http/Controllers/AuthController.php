@@ -105,7 +105,7 @@ class AuthController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Email verified. Your account is ready.',
-            'token' => $user->createToken('auth_token')->plainTextToken,
+            'token' => $user->createToken('auth_token', User::MEMBER_TOKEN_ABILITIES)->plainTextToken,
             'token_type' => 'Bearer',
             'user' => new UserResource($user),
         ], 201);
@@ -150,7 +150,7 @@ class AuthController extends Controller
         $this->ensureNotBlocked($user);
 
         $deviceName = $validated['device_name'] ?? 'faithnova_spa_client';
-        $token = $user->createToken($deviceName)->plainTextToken;
+        $token = $user->createToken($deviceName, User::MEMBER_TOKEN_ABILITIES)->plainTextToken;
 
         return response()->json([
             'status' => 'success',
@@ -199,7 +199,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'token' => $user->createToken('faithnova_spa_client')->plainTextToken,
+            'token' => $user->createToken('faithnova_spa_client', User::MEMBER_TOKEN_ABILITIES)->plainTextToken,
             'token_type' => 'Bearer',
             'user' => new UserResource($user),
         ]);

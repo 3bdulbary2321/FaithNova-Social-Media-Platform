@@ -77,7 +77,8 @@ class Phase3PostAndCategoryTest extends TestCase
         $userResponse->assertStatus(403);
 
         // Admin attempt should succeed
-        $adminResponse = $this->actingAs($this->admin)->postJson('/api/categories', [
+        Sanctum::actingAs($this->admin, [User::STAFF_TOKEN_ABILITY]);
+        $adminResponse = $this->postJson('/api/categories', [
             'name' => 'Quantum Biophysics',
             'description' => 'Subatomic biological processes.',
         ]);

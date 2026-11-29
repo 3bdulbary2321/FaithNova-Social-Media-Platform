@@ -65,7 +65,7 @@ class Phase5ModerationTest extends TestCase
         $respUser->assertStatus(403);
 
         // Moderator should get 200 OK with correct schema
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $respMod = $this->getJson('/api/moderation/stats');
         $respMod->assertStatus(200)
             ->assertJsonStructure([
@@ -100,7 +100,7 @@ class Phase5ModerationTest extends TestCase
             'status' => 'pending',
         ]);
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $response = $this->getJson('/api/moderation/reports');
 
         $response->assertStatus(200)
@@ -131,7 +131,7 @@ class Phase5ModerationTest extends TestCase
             'status' => 'pending',
         ]);
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $response = $this->postJson("/api/moderation/reports/{$report->id}/resolve", [
             'action' => 'dismiss',
             'moderator_notes' => 'Content follows guidelines; dismissed.',
@@ -179,7 +179,7 @@ class Phase5ModerationTest extends TestCase
 
         Storage::disk('public')->assertExists($storedPath);
 
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->admin, [User::STAFF_TOKEN_ABILITY]);
         $response = $this->postJson("/api/moderation/reports/{$report->id}/resolve", [
             'action' => 'delete_content',
             'moderator_notes' => 'Violating post deleted.',

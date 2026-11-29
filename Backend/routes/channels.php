@@ -10,5 +10,5 @@ Broadcast::channel('App.Models.User.{id}', function (User $user, int $id) {
 
 // Reports, review queues, member changes and dashboard counters for moderation staff.
 Broadcast::channel('moderation', function (User $user) {
-    return $user->isModerator() && ! $user->isBlocked();
+    return $user->hasStaffSession() && ! $user->isBlocked();
 });

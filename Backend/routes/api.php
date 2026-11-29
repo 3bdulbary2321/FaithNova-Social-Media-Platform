@@ -13,6 +13,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ReactionController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StaffAuthController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,10 @@ Route::prefix('auth')->group(function () {
     Route::post('/register/resend', [AuthController::class, 'resendRegistrationCode'])->middleware('throttle:3,1');
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/google', [AuthController::class, 'google'])->middleware('throttle:10,1');
+
+    // Moderation dashboard: password, then a Google Authenticator code, before a staff token is issued.
+    Route::post('/staff/login', [StaffAuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/staff/two-factor', [StaffAuthController::class, 'verify'])->middleware('throttle:10,1');
 });
 
 // Academic & Spiritual Categories (Public Browsing)

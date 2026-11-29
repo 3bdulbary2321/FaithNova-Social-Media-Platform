@@ -37,6 +37,18 @@ class User extends Authenticatable
     ];
 
     /**
+     * Token ability granted only after a staff member enters their authenticator code.
+     */
+    public const STAFF_TOKEN_ABILITY = 'staff';
+
+    /**
+     * Abilities for ordinary sign-ins. Never "*", which would also satisfy the staff ability.
+     *
+     * @var list<string>
+     */
+    public const MEMBER_TOKEN_ABILITIES = ['member'];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -62,6 +74,8 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'google_id',
+        'two_factor_secret',
+        'two_factor_last_used_step',
     ];
 
     /**
@@ -76,7 +90,17 @@ class User extends Authenticatable
             'password' => 'hashed',
             'blocked_at' => 'datetime',
             'onboarded_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether this staff member has scanned the QR code and confirmed a first authenticator code.
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
     }
 
     /**
@@ -141,6 +165,14 @@ class User extends Authenticatable
     public function isModerator(): bool
     {
         return $this->role === 'moderator' || $this->role === 'admin';
+    }
+
+    /**
+     * Whether the current API token was issued after an authenticator code, as the moderation dashboard requires.
+     */
+    public function hasStaffSession(): bool
+    {
+        return $this->isModerator() && $this->tokenCan(self::STAFF_TOKEN_ABILITY);
     }
 
     /**

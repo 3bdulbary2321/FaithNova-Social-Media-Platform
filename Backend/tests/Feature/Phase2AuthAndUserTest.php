@@ -236,8 +236,13 @@ class Phase2AuthAndUserTest extends TestCase
             ->assertJsonPath('status', 'error')
             ->assertJsonPath('message', 'Forbidden. You do not have permission to access this resource.');
 
-        // Admin user should be accepted with 200 OK
-        $responseAdmin = $this->actingAs($adminUser)->getJson('/api/moderation/ping');
+        // An admin signed in with only a password (member token) still needs the authenticator code
+        Sanctum::actingAs($adminUser, User::MEMBER_TOKEN_ABILITIES);
+        $this->getJson('/api/moderation/ping')->assertForbidden()->assertJsonPath('two_factor_required', true);
+
+        // Admin user with a token issued after the authenticator code should be accepted with 200 OK
+        Sanctum::actingAs($adminUser, [User::STAFF_TOKEN_ABILITY]);
+        $responseAdmin = $this->getJson('/api/moderation/ping');
         $responseAdmin->assertStatus(200)
             ->assertJsonPath('status', 'success');
     }

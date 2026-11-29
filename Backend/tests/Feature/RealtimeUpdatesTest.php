@@ -112,7 +112,7 @@ class RealtimeUpdatesTest extends TestCase
         $this->member->notify(new ModerationNotice(title: 'Heads up', body: 'Please cite sources.', sender: $this->moderator));
         $this->assertPushed("private-App.Models.User.{$this->member->id}", 'notification.created');
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson("/api/moderation/users/{$this->member->id}/block", ['reason' => 'Spam'])->assertOk();
 
         $this->assertPushed("private-App.Models.User.{$this->member->id}", 'account.blocked', ['reason' => 'Spam']);
@@ -152,7 +152,11 @@ class RealtimeUpdatesTest extends TestCase
         $authorise("private-App.Models.User.{$this->member->id}")->assertOk()->assertJsonStructure(['auth']);
         $authorise("private-App.Models.User.{$this->moderator->id}")->assertForbidden();
 
-        Sanctum::actingAs($this->moderator);
+        // Staff signed in with only a password (no authenticator code) do not get the live moderation feed.
+        Sanctum::actingAs($this->moderator, User::MEMBER_TOKEN_ABILITIES);
+        $authorise('private-moderation')->assertForbidden();
+
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $authorise('private-moderation')->assertOk()->assertJsonStructure(['auth']);
     }
 }

@@ -25,18 +25,26 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('admin:signed-out', signOutLocally);
   }, [signOutLocally]);
 
+  // Step 1: email + password. The server answers with a short-lived challenge and, on first sign-in, the authenticator secret.
   const login = async (email, password) => {
     try {
-      const { data } = await api.post('/auth/login', { email, password, device_name: 'faithnova_admin' });
-      if (!data.user.is_moderator) {
-        await api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${data.token}` } }).catch(() => {});
-        return { success: false, error: 'This dashboard is only for moderators and administrators.' };
-      }
+      const { data } = await api.post('/auth/staff/login', { email, password });
+      return { success: true, step: data.status === 'two_factor_setup' ? 'setup' : 'code', challenge: data.challenge, secret: data.secret, otpauthUrl: data.otpauth_url };
+    } catch (error) {
+      return { success: false, error: errorMessage(error, 'Could not sign in.') };
+    }
+  };
+
+  // Step 2: the 6-digit Google Authenticator code. Only now is a dashboard token issued.
+  const verifyCode = async (challenge, code) => {
+    try {
+      const { data } = await api.post('/auth/staff/two-factor', { challenge, code });
       localStorage.setItem(TOKEN_KEY, data.token);
       setUser(data.user);
       return { success: true };
     } catch (error) {
-      return { success: false, error: errorMessage(error, 'Could not sign in.') };
+      const expired = Boolean(error?.response?.data?.errors?.challenge);
+      return { success: false, expired, error: errorMessage(error, 'Could not verify the code.') };
     }
   };
 
@@ -45,7 +53,7 @@ export function AuthProvider({ children }) {
     signOutLocally();
   };
 
-  return <AuthContext.Provider value={{ user, checking, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, checking, login, verifyCode, logout }}>{children}</AuthContext.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

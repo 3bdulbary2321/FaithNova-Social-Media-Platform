@@ -61,7 +61,7 @@ class ModerationDashboardTest extends TestCase
         Sanctum::actingAs($this->member);
         $this->getJson('/api/moderation/overview')->assertForbidden();
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $response = $this->getJson('/api/moderation/overview?days=7')->assertOk();
 
         $response->assertJsonPath('data.stats.active_users_count', 1)
@@ -87,7 +87,7 @@ class ModerationDashboardTest extends TestCase
         $this->admin->createToken('spa');
         $this->admin->tokens()->update(['last_used_at' => now()->subMinute()]);
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $response = $this->getJson('/api/moderation/overview')->assertOk();
 
         foreach (['top_followed', 'top_posters', 'active_users'] as $list) {
@@ -105,7 +105,7 @@ class ModerationDashboardTest extends TestCase
         $this->makePost($this->member, 'pending');
         $this->makePost($this->member, 'rejected');
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->getJson("/api/moderation/users?search={$this->member->username}")
             ->assertJsonPath('data.data.0.id', $this->member->id)
             ->assertJsonPath('data.data.0.posts_count', 1);
@@ -133,7 +133,7 @@ class ModerationDashboardTest extends TestCase
         Sanctum::actingAs($this->member);
         $this->postJson('/api/reports', ['reportable_type' => 'post', 'reportable_id' => $post->id, 'reason' => 'Spam']);
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->getJson('/api/moderation/notifications')
             ->assertOk()
             ->assertJsonPath('unread_count', 1)
@@ -155,7 +155,7 @@ class ModerationDashboardTest extends TestCase
             'status' => 'pending',
         ]));
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson("/api/moderation/reports/{$reports[0]->id}/resolve", [
             'action' => 'delete_content',
             'moderator_notes' => 'Personal attacks are not allowed.',
@@ -178,7 +178,7 @@ class ModerationDashboardTest extends TestCase
         Sanctum::actingAs($this->member);
         $this->deleteJson("/api/moderation/posts/{$post->id}")->assertForbidden();
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->deleteJson("/api/moderation/posts/{$post->id}", ['reason' => 'Off-topic'])->assertOk();
 
         $this->assertModelMissing($post);
@@ -191,7 +191,7 @@ class ModerationDashboardTest extends TestCase
         $popular->followers()->attach([$this->member->id, $this->admin->id]);
         User::factory()->create(['blocked_at' => now()]);
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
 
         $this->getJson('/api/moderation/users?sort=followers')
             ->assertOk()
@@ -216,7 +216,7 @@ class ModerationDashboardTest extends TestCase
         $this->withToken($token->plainTextToken)->getJson('/api/notifications')->assertOk();
         $this->app['auth']->forgetGuards();
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->getJson('/api/moderation/users?filter=active')
             ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.id', $this->member->id);
@@ -229,7 +229,7 @@ class ModerationDashboardTest extends TestCase
     {
         $this->member->createToken('spa');
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson("/api/moderation/users/{$this->member->id}/block", ['reason' => 'Spam'])
             ->assertOk()
             ->assertJsonPath('data.is_blocked', true)
@@ -238,21 +238,21 @@ class ModerationDashboardTest extends TestCase
         $this->assertSame(0, $this->member->tokens()->count());
         $this->postJson('/api/auth/login', ['email' => $this->member->email, 'password' => 'secret-pass'])->assertForbidden();
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson("/api/moderation/users/{$this->member->id}/unblock")->assertOk()->assertJsonPath('data.is_blocked', false);
         $this->postJson('/api/auth/login', ['email' => $this->member->email, 'password' => 'secret-pass'])->assertOk();
     }
 
     public function test_block_permissions_protect_staff_and_self(): void
     {
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson("/api/moderation/users/{$this->moderator->id}/block")->assertForbidden();
         $this->postJson("/api/moderation/users/{$this->admin->id}/block")->assertForbidden();
 
         $otherModerator = User::factory()->create(['role' => 'moderator']);
         $this->postJson("/api/moderation/users/{$otherModerator->id}/block")->assertForbidden();
 
-        Sanctum::actingAs($this->admin);
+        Sanctum::actingAs($this->admin, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson("/api/moderation/users/{$otherModerator->id}/block")->assertOk();
     }
 
@@ -261,7 +261,7 @@ class ModerationDashboardTest extends TestCase
         Sanctum::actingAs($this->member);
         $this->postJson('/api/moderation/notifications/send', ['audience' => 'all', 'title' => 'x', 'body' => 'y'])->assertForbidden();
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson('/api/moderation/notifications/send', [
             'audience' => 'users',
             'user_ids' => [$this->member->id],
@@ -276,7 +276,7 @@ class ModerationDashboardTest extends TestCase
             ->assertJsonPath('data.data.0.title', 'Friendly reminder')
             ->assertJsonPath('data.data.0.data.sender.id', $this->moderator->id);
 
-        Sanctum::actingAs($this->moderator);
+        Sanctum::actingAs($this->moderator, [User::STAFF_TOKEN_ABILITY]);
         $this->postJson('/api/moderation/notifications/send', ['audience' => 'all', 'title' => 'Maintenance', 'body' => 'Tonight.'])
             ->assertJsonPath('recipients_count', 2);
     }
