@@ -18,8 +18,8 @@ export default function MainLayout() {
     if (isMobileNavOpen) drawerRef.current?.showModal();
     else drawerRef.current?.close();
   }, [isMobileNavOpen]);
-  // New members answer the welcome slides before using the platform, then return to where they were going.
-  if (isAuthenticated && user.needsOnboarding) return <Navigate to="/welcome" state={{ from: location }} replace />;
+  // New members answer the welcome slides before using the platform, then start on the home feed.
+  if (isAuthenticated && user.needsOnboarding) return <Navigate to="/welcome" replace />;
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">Skip to content</a>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Camera, Check, Orbit } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -73,7 +73,6 @@ function validate(stepId, answers) {
  */
 export default function Onboarding() {
   const { user, isAuthenticated, categories, completeOnboarding, logout } = useAuth();
-  const { state } = useLocation();
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState('forward');
   const [answers, setAnswers] = useState(() => initialAnswers(user));
@@ -89,10 +88,8 @@ export default function Onboarding() {
   useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [step]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  const from = state?.from;
-  const returnTo = from && from.pathname !== '/welcome' ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}` : '/';
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (!user.needsOnboarding) return <Navigate to={returnTo} replace />;
+  if (!user.needsOnboarding) return <Navigate to="/" replace />;
 
   const current = steps[step];
   const isLast = step === steps.length - 1;

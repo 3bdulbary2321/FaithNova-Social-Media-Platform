@@ -18,8 +18,7 @@ export default function AuthDialog() {
 
   useEffect(() => { if (onAuthPage) closeAuthDialog(); }, [onAuthPage, closeAuthDialog]);
 
-  // Remember where the guest was, so the auth page can send them back after they sign in.
-  const goTo = path => { closeAuthDialog(); navigate(path, { state: { from: location } }); };
+  const goTo = path => { closeAuthDialog(); navigate(path); };
 
   return <Dialog open={isAuthDialogOpen && !onAuthPage} dismissible={false} title="Join the conversation" description="Log in or create an account to comment, react, save posts, and share your ideas.">
     <div className="auth-choice">

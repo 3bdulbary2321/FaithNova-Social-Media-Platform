@@ -31,12 +31,12 @@ class CommunityNotifier
         $excerpt = Str::limit($comment->content, 140);
         $parentAuthor = $comment->parent_id ? $comment->parent?->user : null;
 
-        if ($parentAuthor && ! $parentAuthor->is($actor)) {
+        if ($parentAuthor && ! $parentAuthor->is($actor) && $parentAuthor->wantsNotification('reply')) {
             $parentAuthor->notify(new CommunityActivity('reply', "{$actor->name} replied to your comment", $excerpt, $actor, $context));
         }
 
         $postAuthor = $post->user;
-        if ($postAuthor && ! $postAuthor->is($actor) && ! $postAuthor->is($parentAuthor)) {
+        if ($postAuthor && ! $postAuthor->is($actor) && ! $postAuthor->is($parentAuthor) && $postAuthor->wantsNotification('comment')) {
             $postAuthor->notify(new CommunityActivity('comment', "{$actor->name} commented on “".Str::limit($post->title, 60).'”', $excerpt, $actor, $context));
         }
     }
@@ -87,6 +87,10 @@ class CommunityNotifier
      */
     protected static function sendOnce(User $recipient, CommunityActivity $notification): void
     {
+        if (! $recipient->wantsNotification($notification->kind)) {
+            return;
+        }
+
         $duplicate = $recipient->unreadNotifications()
             ->where('data->kind', $notification->kind)
             ->where('data->sender->id', $notification->actor->id)

@@ -81,6 +81,14 @@ class UserController extends Controller
             $user->name = $validated['name'];
         }
 
+        if (isset($validated['username'])) {
+            $user->username = $validated['username'];
+        }
+
+        if (array_key_exists('institution', $validated)) {
+            $user->institution = $validated['institution'];
+        }
+
         if (array_key_exists('bio', $validated)) {
             $user->bio = $validated['bio'];
         }

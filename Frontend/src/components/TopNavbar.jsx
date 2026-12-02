@@ -1,7 +1,7 @@
 import Avatar from './Avatar';
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Orbit, Search, Bell, Sun, Moon, Menu, X, Plus, User, Bookmark, LogOut, LogIn } from 'lucide-react';
+import { Orbit, Search, Bell, Sun, Moon, Menu, X, Plus, User, Bookmark, LogOut, LogIn, Settings } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import ConfirmDialog from './ConfirmDialog';
@@ -72,12 +72,12 @@ export default function TopNavbar({ onToggleMobileNav, isMobileNavOpen }) {
           </div>
           {isAuthenticated
             ? <div className="popover-anchor"><button className="icon-button account-button" aria-label="Account menu" aria-expanded={popover === 'profile'} onClick={() => setPopover(popover === 'profile' ? null : 'profile')}><Avatar src={user.avatar} name={user.name} /></button>
-              {popover === 'profile' && <div className="popover account-panel"><p className="eyebrow">{user.name}</p><Link to="/profile" onClick={() => setPopover(null)}><User size={17} />Your profile</Link><Link to="/saved" onClick={() => setPopover(null)}><Bookmark size={17} />Saved posts</Link><button onClick={() => { setConfirmingLogout(true); setPopover(null); }}><LogOut size={17} />Sign out</button></div>}
+              {popover === 'profile' && <div className="popover account-panel"><p className="eyebrow">{user.name}</p><Link to="/profile" onClick={() => setPopover(null)}><User size={17} />Your profile</Link><Link to="/saved" onClick={() => setPopover(null)}><Bookmark size={17} />Saved posts</Link><Link to="/settings" onClick={() => setPopover(null)}><Settings size={17} />Settings</Link><button onClick={() => { setConfirmingLogout(true); setPopover(null); }}><LogOut size={17} />Sign out</button></div>}
             </div>
-            : <Link to="/login" state={{ from: location }} className="button primary topbar-login"><LogIn size={17} />Log in</Link>}
+            : <Link to="/login" className="button primary topbar-login"><LogIn size={17} />Log in</Link>}
         </div>
       </div>
-      <ConfirmDialog open={confirmingLogout} onClose={() => setConfirmingLogout(false)} onConfirm={logout} tone="neutral"
+      <ConfirmDialog open={confirmingLogout} onClose={() => setConfirmingLogout(false)} onConfirm={async () => { await logout(); navigate('/', { replace: true }); }} tone="neutral"
         title="Sign out?" message="You’ll need to sign in again to post, comment, or see your notifications." confirmLabel="Sign out" busyLabel="Signing out…" />
     </header>
   );
