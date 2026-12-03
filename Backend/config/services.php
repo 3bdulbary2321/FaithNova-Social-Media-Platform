@@ -21,6 +21,8 @@ return [
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash'),
+        // Comma-separated models tried in order when the main model is overloaded (HTTP 429 or 5xx).
+        'fallback_models' => env('GEMINI_FALLBACK_MODELS', 'gemini-2.5-flash,gemini-2.5-flash-lite'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         // Seconds an author may wait while publishing; slower checks continue after the response is sent.
         'timeout' => (int) env('GEMINI_TIMEOUT', 15),

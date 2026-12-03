@@ -95,7 +95,7 @@ class AiPostModeration
             'category' => $post->category?->name,
             'religious_reference' => $post->religious_reference,
             'scientific_reference' => $post->scientific_reference,
-        ], $inBackground ? (int) config('services.gemini.background_timeout', 60) : null);
+        ], $inBackground);
     }
 
     /**

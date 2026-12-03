@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
@@ -49,32 +50,69 @@ class GeminiModerator
     }
 
     /**
+     * The models to try, in order: the configured model first, then the fallbacks used while it is overloaded.
+     *
+     * @return list<string>
+     */
+    public function models(): array
+    {
+        $fallbacks = config('services.gemini.fallback_models', []);
+        $fallbacks = is_string($fallbacks) ? explode(',', $fallbacks) : (array) $fallbacks;
+
+        return collect([$this->model(), ...$fallbacks])
+            ->map(fn ($model) => trim((string) $model))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Score a post against the policy.
      *
      * A null score means Gemini's own safety filter refused to read the content; the reason explains it.
+     * When the configured model is overloaded (HTTP 429 or 5xx), the fallback models are tried in turn.
      *
      * @param  array{title?: string|null, content: string, category?: string|null, religious_reference?: string|null, scientific_reference?: string|null}  $post
-     * @param  int|null  $timeout  Seconds to wait for Gemini; defaults to `services.gemini.timeout`.
+     * @param  bool  $inBackground  True when nobody is waiting for the answer, so Gemini gets more time and more retries.
      * @return array{score: int|null, reason: string}
      *
      * @throws GeminiRequestFailed when Gemini cannot be reached or returns something unusable.
      */
-    public function score(string $policy, array $post, ?int $timeout = null): array
+    public function score(string $policy, array $post, bool $inBackground = false): array
     {
         if (! $this->isConfigured()) {
             throw new GeminiRequestFailed('GEMINI_API_KEY is not set.', transient: false);
         }
 
-        try {
-            $response = Http::baseUrl((string) config('services.gemini.base_url'))
-                ->withHeaders(['x-goog-api-key' => (string) config('services.gemini.key')])
-                ->acceptJson()
-                ->timeout($timeout ?? (int) config('services.gemini.timeout', 15))
-                // One quick retry for rate limits and server errors; a timeout is not retried here, the caller decides.
-                ->retry(2, 1000, fn (Throwable $exception) => $exception instanceof RequestException && $this->isTransient($exception))
-                ->post("models/{$this->model()}:generateContent", $this->payload($policy, $post));
-        } catch (ConnectionException|RequestException $exception) {
-            throw new GeminiRequestFailed('Gemini request failed: '.$this->describe($exception), $this->isTransient($exception), $exception);
+        $payload = $this->payload($policy, $post);
+        $response = null;
+        $firstFailure = null;
+        $triedModels = [];
+
+        foreach ($this->models() as $model) {
+            try {
+                $response = $this->send($model, $payload, $inBackground);
+                break;
+            } catch (ConnectionException|RequestException $exception) {
+                $firstFailure ??= $exception;
+                $triedModels[] = $model;
+
+                // A bad key or request fails the same way on every model, and a timeout would only double the wait.
+                if ($exception === $firstFailure && ! $this->isOverloaded($exception)) {
+                    break;
+                }
+            }
+        }
+
+        if ($response === null) {
+            $alsoTried = count($triedModels) > 1 ? ' Also tried: '.implode(', ', array_slice($triedModels, 1)).'.' : '';
+
+            throw new GeminiRequestFailed(
+                'Gemini request failed: '.$this->describe($firstFailure).$alsoTried,
+                $this->isTransient($firstFailure),
+                $firstFailure,
+            );
         }
 
         $data = $response->json() ?? [];
@@ -105,6 +143,28 @@ class GeminiModerator
             'score' => max(1, min(100, (int) round((float) $verdict['score']))),
             'reason' => Str::limit(trim((string) ($verdict['reason'] ?? '')), 1000) ?: 'No reason given.',
         ];
+    }
+
+    /**
+     * Send one generateContent request, retrying with growing pauses while the model is overloaded.
+     *
+     * @param  array<string, mixed>  $payload
+     *
+     * @throws ConnectionException|RequestException
+     */
+    protected function send(string $model, array $payload, bool $inBackground): Response
+    {
+        $timeout = $inBackground
+            ? (int) config('services.gemini.background_timeout', 60)
+            : (int) config('services.gemini.timeout', 15);
+
+        return Http::baseUrl((string) config('services.gemini.base_url'))
+            ->withHeaders(['x-goog-api-key' => (string) config('services.gemini.key')])
+            ->acceptJson()
+            ->timeout($timeout)
+            // Timeouts are not retried here: the caller decides whether to keep waiting.
+            ->retry($inBackground ? [2000, 5000, 10000] : [1000], when: fn (Throwable $exception) => $exception instanceof RequestException && $this->isOverloaded($exception))
+            ->post("models/{$model}:generateContent", $payload);
     }
 
     /**
@@ -163,10 +223,14 @@ class GeminiModerator
 
     protected function isTransient(Throwable $exception): bool
     {
-        if ($exception instanceof ConnectionException) {
-            return true;
-        }
+        return $exception instanceof ConnectionException || $this->isOverloaded($exception);
+    }
 
+    /**
+     * Whether Gemini answered that it is busy (rate limit or server error), so another try or another model may work.
+     */
+    protected function isOverloaded(Throwable $exception): bool
+    {
         return $exception instanceof RequestException
             && ($exception->response->serverError() || $exception->response->status() === 429);
     }

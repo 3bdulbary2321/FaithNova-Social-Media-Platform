@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,7 +34,7 @@ class AiModerationTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.gemini.key' => 'test-key', 'services.gemini.model' => 'gemini-test']);
+        config(['services.gemini.key' => 'test-key', 'services.gemini.model' => 'gemini-test', 'services.gemini.fallback_models' => 'gemini-backup']);
         Http::preventStrayRequests();
 
         $this->admin = User::factory()->create(['role' => 'admin']);
@@ -184,6 +185,36 @@ class AiModerationTest extends TestCase
         $this->assertSame('pending', $post->status);
         $this->assertNull($post->ai_score);
         Notification::assertSentTo($this->admin, PostFlaggedByAi::class, fn (PostFlaggedByAi $n) => $n->outcome === 'review');
+    }
+
+    public function test_overloaded_model_falls_back_to_the_next_model(): void
+    {
+        Notification::fake();
+        Sleep::fake();
+        Http::fake([
+            'generativelanguage.googleapis.com/*/models/gemini-test:*' => Http::response(['error' => ['message' => 'This model is currently experiencing high demand.']], 503),
+            'generativelanguage.googleapis.com/*/models/gemini-backup:*' => Http::response($this->geminiBody(8, 'On topic.')),
+        ]);
+
+        $response = $this->createPostAsMember()->assertCreated()
+            ->assertJsonPath('moderation.outcome', 'allow')
+            ->assertJsonPath('data.status', 'published');
+
+        $this->assertSame(8, Post::findOrFail($response->json('data.id'))->ai_score);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'models/gemini-backup:generateContent'));
+    }
+
+    public function test_post_waits_for_a_moderator_when_every_model_is_overloaded(): void
+    {
+        Notification::fake();
+        Sleep::fake();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'High demand.']], 503)]);
+
+        $response = $this->createPostAsMember()->assertCreated()->assertJsonPath('moderation.outcome', 'checking');
+
+        $post = Post::findOrFail($response->json('data.id'));
+        $this->assertSame('pending', $post->status);
+        $this->assertStringContainsString('Also tried: gemini-backup', $post->ai_reason);
     }
 
     public function test_failed_recheck_leaves_the_post_untouched(): void

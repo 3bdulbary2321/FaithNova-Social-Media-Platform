@@ -284,5 +284,10 @@ class DatabaseSeeder extends Seeder
         $marcus->followers()->syncWithoutDetaching([$amina->id, $julian->id, $moderator->id]);
         $amina->followers()->syncWithoutDetaching([$julian->id, $marcus->id]);
         $moderator->followers()->syncWithoutDetaching([$marcus->id]);
+
+        // ---------------------------------------------------------
+        // 9. Kurdish demo content (Sorani and Kurmanji)
+        // ---------------------------------------------------------
+        $this->call(KurdishDemoSeeder::class);
     }
 }
