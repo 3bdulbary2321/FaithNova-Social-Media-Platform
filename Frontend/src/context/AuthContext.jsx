@@ -348,16 +348,6 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Forget the session on this browser and continue as a guest.
-  const endSession = (message = 'You’ve been logged out.') => {
-    localStorage.removeItem('faithnova_token');
-    localStorage.removeItem('faithnova_user');
-    setToken(null);
-    setUser(guestUser);
-    setSavedPosts([]); setNotifications([]); setUnreadCount(0); setIsCreateModalOpen(false);
-    showToast(message, { type: 'info' });
-  };
-
   // Logout handler
   const logout = async () => {
     try {
@@ -365,24 +355,14 @@ export function AuthProvider({ children }) {
     } catch {
       // Continue cleanup regardless
     } finally {
-      endSession();
+      localStorage.removeItem('faithnova_token');
+      localStorage.removeItem('faithnova_user');
+      setToken(null);
+      setUser(guestUser);
+      setSavedPosts([]); setNotifications([]); setUnreadCount(0); setIsCreateModalOpen(false);
+      showToast('You’ve been logged out.', { type: 'info' });
     }
   };
-
-  // Show account details the server just returned (e.g. after an email change) everywhere in the app.
-  const applyUser = rawUser => {
-    const updatedUser = normalizeUser(rawUser);
-    setUser(updatedUser);
-    localStorage.setItem('faithnova_user', JSON.stringify(updatedUser));
-    return updatedUser;
-  };
-
-  // Change a few fields of the signed-in user's already-normalized details.
-  const patchUser = patch => setUser(current => {
-    const updatedUser = { ...current, ...patch };
-    localStorage.setItem('faithnova_user', JSON.stringify(updatedUser));
-    return updatedUser;
-  });
 
   // Delete one of the member's own posts. Throws so a confirmation dialog can show the error.
   const deletePost = async postId => {
@@ -403,7 +383,9 @@ export function AuthProvider({ children }) {
       const response = await api.post('/user/profile', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      const updatedUser = applyUser(response.data.user);
+      const updatedUser = normalizeUser(response.data.user);
+      setUser(updatedUser);
+      localStorage.setItem('faithnova_user', JSON.stringify(updatedUser));
       showToast('Your profile has been updated.');
       return { success: true, user: updatedUser };
     } catch (error) {
@@ -577,9 +559,6 @@ export function AuthProvider({ children }) {
         verifyRegistration,
         resendRegistrationCode,
         logout,
-        endSession,
-        applyUser,
-        patchUser,
         deletePost,
         updateProfile,
         completeOnboarding,

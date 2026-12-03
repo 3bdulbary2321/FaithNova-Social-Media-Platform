@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\AiModerationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookmarkController;
@@ -104,18 +103,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Welcome slides shown once after joining (name, username, field, interests, photo...)
     Route::post('/user/onboarding', [UserController::class, 'completeOnboarding']);
-
-    // Account Settings: password, email and account deletion are confirmed with an emailed 6-digit code
-    Route::prefix('user')->group(function () {
-        Route::post('/security-codes', [AccountSettingsController::class, 'sendCode'])->middleware('throttle:6,1');
-        Route::put('/password', [AccountSettingsController::class, 'updatePassword'])->middleware('throttle:10,1');
-        Route::put('/email', [AccountSettingsController::class, 'updateEmail'])->middleware('throttle:10,1');
-        Route::delete('/account', [AccountSettingsController::class, 'destroyAccount'])->middleware('throttle:10,1');
-        Route::put('/notification-preferences', [AccountSettingsController::class, 'updateNotificationPreferences']);
-        Route::get('/sessions', [AccountSettingsController::class, 'sessions']);
-        Route::delete('/sessions/others', [AccountSettingsController::class, 'destroyOtherSessions']);
-        Route::delete('/sessions/{session}', [AccountSettingsController::class, 'destroySession'])->whereNumber('session');
-    });
 
     // Post Authoring & Management
     Route::post('/posts', [PostController::class, 'store']);

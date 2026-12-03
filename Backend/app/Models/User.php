@@ -37,13 +37,6 @@ class User extends Authenticatable
     ];
 
     /**
-     * Kinds of community activity a member can switch notifications on or off for in their settings.
-     *
-     * @var list<string>
-     */
-    public const NOTIFICATION_KINDS = ['comment', 'reply', 'reaction', 'comment_like', 'follow'];
-
-    /**
      * Token ability granted only after a staff member enters their authenticator code.
      */
     public const STAFF_TOKEN_ABILITY = 'staff';
@@ -99,38 +92,7 @@ class User extends Authenticatable
             'onboarded_at' => 'datetime',
             'two_factor_secret' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
-            'notification_preferences' => 'array',
         ];
-    }
-
-    /**
-     * Every notification kind with whether it is on. Kinds the member never changed are on.
-     *
-     * @return array<string, bool>
-     */
-    public function notificationPreferences(): array
-    {
-        $saved = $this->notification_preferences ?? [];
-
-        return collect(self::NOTIFICATION_KINDS)
-            ->mapWithKeys(fn (string $kind): array => [$kind => (bool) ($saved[$kind] ?? true)])
-            ->all();
-    }
-
-    /**
-     * Whether the member wants to be notified about this kind of community activity.
-     */
-    public function wantsNotification(string $kind): bool
-    {
-        return $this->notificationPreferences()[$kind] ?? true;
-    }
-
-    /**
-     * Get the emailed codes waiting to confirm password, email or account-deletion changes.
-     */
-    public function accountVerificationCodes(): HasMany
-    {
-        return $this->hasMany(AccountVerificationCode::class);
     }
 
     /**

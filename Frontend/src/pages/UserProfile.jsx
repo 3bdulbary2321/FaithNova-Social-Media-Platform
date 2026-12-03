@@ -1,7 +1,7 @@
 import Avatar from '../components/Avatar';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Building2, Calendar, Edit3, Share2, FileText, Users, UserPlus, UserCheck, Settings } from 'lucide-react';
+import { Building2, Calendar, Edit3, Share2, FileText, Users, UserPlus, UserCheck } from 'lucide-react';
 import api from '../api/axios';
 import { normalizePost, normalizeUser } from '../api/normalizer';
 import { useAuth } from '../context/AuthContext';
@@ -100,7 +100,7 @@ export default function UserProfile() {
       <div className="profile-top"><Avatar src={user.avatar} name={user.name} /><div>
         <button className="button" onClick={share} aria-label="Share profile"><Share2 size={16} /></button>
         {ownProfile
-          ? <><Link to="/settings" className="button" aria-label="Settings"><Settings size={16} /></Link><button className="button primary" onClick={() => setEditing(true)}><Edit3 size={15} />Edit profile</button></>
+          ? <button className="button primary" onClick={() => setEditing(true)}><Edit3 size={15} />Edit profile</button>
           : <button className={`button ${following ? '' : 'primary'}`} disabled={followBusy} aria-pressed={following} onClick={toggleFollow}>{following ? <><UserCheck size={15} />Following</> : <><UserPlus size={15} />Follow</>}</button>}
       </div></div>
       <h1>{user.name}</h1>

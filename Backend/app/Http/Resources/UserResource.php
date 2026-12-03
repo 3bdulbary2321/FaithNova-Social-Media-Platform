@@ -38,10 +38,6 @@ class UserResource extends JsonResource
             'followers_count' => $this->whenCounted('followers', $this->followers_count),
             'following_count' => $this->whenCounted('following', $this->following_count),
             'is_blocked' => $this->blocked_at !== null,
-            $this->mergeWhen($request->user()?->is($this->resource) === true, fn () => [
-                'notification_preferences' => $this->notificationPreferences(),
-                'has_google_sign_in' => $this->google_id !== null,
-            ]),
             $this->mergeWhen($this->canSeeModerationFields($request), fn () => [
                 'blocked_at' => $this->blocked_at?->toISOString(),
                 'block_reason' => $this->block_reason,

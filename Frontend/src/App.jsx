@@ -11,7 +11,6 @@ import PostDetail from './pages/PostDetail';
 import AuthPage from './pages/AuthPage';
 import Onboarding from './pages/Onboarding';
 import UserProfile from './pages/UserProfile';
-import Settings from './pages/Settings';
 import ModerationDashboard from './pages/ModerationDashboard';
 import CommunityPrinciples from './pages/CommunityPrinciples';
 
@@ -37,7 +36,6 @@ export default function App() {
               <Route path="post/:postId" element={<PostDetail />} />
               <Route path="profile" element={<RequireSession><UserProfile /></RequireSession>} />
               <Route path="profile/:handle" element={<UserProfile />} />
-              <Route path="settings/:section?" element={<RequireSession><Settings /></RequireSession>} />
               <Route path="moderation" element={<RequireSession staff><ModerationDashboard /></RequireSession>} />
               <Route path="peer-review" element={<RequireSession staff><ModerationDashboard /></RequireSession>} />
               <Route path="principles" element={<CommunityPrinciples />} />
