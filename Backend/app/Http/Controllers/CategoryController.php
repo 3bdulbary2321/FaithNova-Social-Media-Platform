@@ -7,8 +7,12 @@ use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Http\Resources\PostResource;
 use App\Models\Category;
+use App\Models\Post;
+use App\Models\Report;
+use App\Notifications\ModerationNotice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CategoryController extends Controller
@@ -91,25 +95,45 @@ class CategoryController extends Controller
     }
 
     /**
-     * Remove the specified category from storage (Admin only).
-     * Deleting a topic would also delete every post in it, so only empty topics can be removed.
+     * Remove the specified category and every post in it, whatever its status (Admin & Moderator).
+     * Each post is deleted one by one so its media files are removed and readers' feeds drop it live;
+     * open reports against those posts are settled and each affected author is told once.
      */
-    public function destroy(Category $category): JsonResponse
+    public function destroy(Request $request, Category $category): JsonResponse
     {
-        $postsCount = $category->posts()->count();
-        if ($postsCount > 0) {
-            return response()->json([
-                'status' => 'error',
-                'message' => "“{$category->name}” still has {$postsCount} ".Str::plural('post', $postsCount).'. Move or remove them before deleting this topic.',
-                'posts_count' => $postsCount,
-            ], 422);
-        }
+        $staff = $request->user();
+        $posts = $category->posts()->with(['media', 'user'])->get();
 
-        $category->delete();
+        DB::transaction(function () use ($category, $posts) {
+            Report::where('reportable_type', Post::class)
+                ->whereIn('reportable_id', $posts->modelKeys())
+                ->where('status', 'pending')
+                ->update(['status' => 'reviewed']);
+
+            $posts->each(fn (Post $post) => $post->deleteWithMedia());
+
+            $category->delete();
+        });
+
+        $posts->where('user_id', '!=', $staff->id)
+            ->groupBy('user_id')
+            ->each(function ($authorPosts) use ($category, $staff) {
+                $author = $authorPosts->first()->user;
+                $count = $authorPosts->count();
+
+                $author?->notify(new ModerationNotice(
+                    title: $count === 1 ? 'Your post was removed' : 'Your posts were removed',
+                    body: "A moderator removed the topic “{$category->name}”, so your {$count} ".Str::plural('post', $count).' in it '.($count === 1 ? 'was' : 'were').' removed too.',
+                    sender: $staff,
+                    kind: 'content_removed',
+                    context: ['category_name' => $category->name, 'posts_count' => $count],
+                ));
+            });
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Category deleted successfully.',
+            'message' => "Category deleted together with {$posts->count()} ".Str::plural('post', $posts->count()).'.',
+            'deleted_posts_count' => $posts->count(),
         ]);
     }
 }

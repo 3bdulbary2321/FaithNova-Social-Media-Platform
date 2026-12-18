@@ -188,5 +188,9 @@ Route::middleware(['auth:sanctum', 'role:admin,moderator'])->prefix('moderation'
 Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::post('/categories', [CategoryController::class, 'store']);
     Route::put('/categories/{category}', [CategoryController::class, 'update']);
+});
+
+// Category Removal (Admin & Moderator): also removes every post in the category
+Route::middleware(['auth:sanctum', 'role:admin,moderator'])->group(function () {
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
 });

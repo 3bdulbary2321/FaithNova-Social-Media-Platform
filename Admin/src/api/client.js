@@ -47,7 +47,7 @@ export const moderation = {
   sendNotification: body => api.post('/moderation/notifications/send', body).then(r => r.data),
 };
 
-/** Topics (categories) shown in the main platform's sidebar. Creating, editing and deleting is admin-only. */
+/** Topics (categories) shown in the main platform's sidebar. Creating and editing is admin-only; moderators may also delete. */
 export const topics = {
   list: () => api.get('/categories').then(r => r.data.data),
   create: body => api.post('/categories', body).then(r => r.data.data),
