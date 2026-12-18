@@ -23,7 +23,7 @@ export default function App() {
         <Route path="reports" element={<Reports />} />
         <Route path="ai-moderation" element={<AiModeration />} />
         <Route path="users" element={<UsersPage />} />
-        <Route path="topics" element={<Topics />} />
+        {user.is_admin && <Route path="topics" element={<Topics />} />}
         <Route path="notifications" element={<Notifications />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

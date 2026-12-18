@@ -14,7 +14,7 @@ const NAV = [
   { to: '/reports', label: 'Reports', icon: Flag },
   { to: '/ai-moderation', label: 'AI Moderation', icon: Sparkles },
   { to: '/users', label: 'Users', icon: Users },
-  { to: '/topics', label: 'Topics', icon: BookOpen },
+  { to: '/topics', label: 'Topics', icon: BookOpen, adminOnly: true },
   { to: '/notifications', label: 'Notifications', icon: Bell },
 ];
 

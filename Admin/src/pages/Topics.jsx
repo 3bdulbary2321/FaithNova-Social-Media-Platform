@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { errorMessage, topics } from '../api/client';
-import { useAuth } from '../context/AuthContext';
 import { PageHeader } from '../components/Layout';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -60,8 +59,6 @@ function TopicForm({ topic, onClose, onSaved }) {
 
 export default function Topics() {
   const { notify } = useOutletContext();
-  const { user } = useAuth();
-  const canEdit = user.is_admin;
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null);
@@ -90,13 +87,13 @@ export default function Topics() {
     <>
       <PageHeader
         title="Topics"
-        subtitle={canEdit ? 'The disciplines members can post in and follow. Changes appear on the platform straight away.' : 'The disciplines members can post in and follow. Only an administrator can add or edit topics.'}
-        actions={canEdit && <button type="button" className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} />Add topic</button>}
+        subtitle="The disciplines members can post in and follow. Changes appear on the platform straight away."
+        actions={<button type="button" className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} />Add topic</button>}
       />
 
       {error ? <ErrorState message={error} onRetry={load} />
         : !list ? <Loading />
-        : list.length === 0 ? <div className="card"><Empty icon={BookOpen} title="No topics yet">{canEdit ? 'Add the first topic so members can start posting.' : 'An administrator needs to add the first topic.'}</Empty></div>
+        : list.length === 0 ? <div className="card"><Empty icon={BookOpen} title="No topics yet">Add the first topic so members can start posting.</Empty></div>
         : (
           <div className="card divide-y divide-line">
             {list.map(topic => (
@@ -109,7 +106,7 @@ export default function Topics() {
                 </div>
                 <span className="chip shrink-0 bg-soft text-muted">{topic.posts_count ?? 0} published {topic.posts_count === 1 ? 'post' : 'posts'}</span>
                 <div className="flex shrink-0 gap-1">
-                  {canEdit && <button type="button" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-soft hover:text-ink" onClick={() => setEditing(topic)} aria-label={`Edit ${topic.name}`} title="Edit"><Pencil size={16} /></button>}
+                  <button type="button" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-soft hover:text-ink" onClick={() => setEditing(topic)} aria-label={`Edit ${topic.name}`} title="Edit"><Pencil size={16} /></button>
                   <button type="button" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger" onClick={() => setDeleting(topic)} aria-label={`Delete ${topic.name}`} title="Delete"><Trash2 size={16} /></button>
                 </div>
               </div>
