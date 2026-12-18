@@ -71,9 +71,9 @@ class DatabaseSeeder extends Seeder
         );
 
         $moderator = User::firstOrCreate(
-            ['email' => 'tariq@faithnova.com'],
+            ['email' => 'ahmed@faithnova.com'],
             [
-                'name' => 'Dr. Tariq Al-Mansoor',
+                'name' => 'Ahmed Muhammad',
                 'username' => 'talmansoor',
                 'password' => Hash::make('password123'),
                 'bio' => 'Astrophysicist & Comparative Theologian, University of Oxford. Investigating cosmological contingency models.',
