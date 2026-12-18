@@ -76,7 +76,6 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Dr. Tariq Al-Mansoor',
                 'username' => 'talmansoor',
                 'password' => Hash::make('password123'),
-                'avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=250&auto=format&fit=crop&q=80',
                 'bio' => 'Astrophysicist & Comparative Theologian, University of Oxford. Investigating cosmological contingency models.',
                 'role' => 'moderator',
                 'onboarded_at' => now(),
