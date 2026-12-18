@@ -3,7 +3,6 @@ import { useOutletContext } from 'react-router-dom';
 import { AlertTriangle, Ban, CheckCircle2, RefreshCw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { ai, errorMessage, moderation } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { PageHeader } from '../components/Layout';
 import Avatar from '../components/Avatar';
 import Modal from '../components/Modal';
@@ -143,51 +142,6 @@ function SettingsCard({ settings, canEdit, onSaved, notify }) {
         ? <button type="button" className="btn-primary mt-4 w-full" disabled={busy || invalid || !changed} onClick={save}><Save size={15} />{busy ? 'Saving…' : 'Save settings'}</button>
         : <p className="mt-4 text-xs text-muted">Only administrators can change these settings.</p>}
     </section>
-  );
-}
-
-function TestCard({ settings }) {
-  const notify = useToast();
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
-
-  const run = async event => {
-    event.preventDefault();
-    setBusy(true); setError(''); setResult(null);
-    try {
-      setResult(await ai.test({ title: title || undefined, content }));
-      notify('Policy test finished. See the result below.', { type: 'info' });
-    } catch (failure) {
-      setError(errorMessage(failure, 'Gemini could not be reached.'));
-      notify('The policy test failed. Gemini could not be reached.', { type: 'error' });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const outcome = result && OUTCOME[result.outcome];
-
-  return (
-    <form className="card p-5" onSubmit={run}>
-      <h2 className="font-semibold">Try a post</h2>
-      <p className="mt-0.5 text-xs text-muted">Scores sample text with the saved policy. Nothing is published.</p>
-      <input className="input mt-4" placeholder="Title (optional)" value={title} maxLength={255} onChange={e => setTitle(e.target.value)} />
-      <textarea className="input mt-2 min-h-24" placeholder="Post text" required value={content} maxLength={20000} onChange={e => setContent(e.target.value)} />
-      <button type="submit" className="btn-ghost mt-3 w-full" disabled={busy || !content.trim()}><Sparkles size={15} />{busy ? 'Asking Gemini…' : 'Check with Gemini'}</button>
-      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
-      {result && (
-        <div className="mt-4 flex gap-3 rounded-xl border border-line bg-soft p-3">
-          <ScoreBadge score={result.score} settings={settings} />
-          <div className="min-w-0 text-sm">
-            <span className={`chip ${outcome.className}`}>{outcome.label}</span>
-            <p className="mt-1.5">{result.reason}</p>
-          </div>
-        </div>
-      )}
-    </form>
   );
 }
 
@@ -380,7 +334,6 @@ export default function AiModeration() {
 
         <aside className="space-y-4">
           <SettingsCard settings={settings} canEdit={user.role === 'admin'} onSaved={setSettings} notify={notify} />
-          <TestCard settings={settings} />
         </aside>
       </div>
 
