@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { BookOpen, Check, FileText, Film, Paperclip, Undo2, X } from 'lucide-react';
+import { BookOpen, Check, Paperclip } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Dialog from './Dialog';
+import AttachmentPreviews from './AttachmentPreviews';
 
 const MAX_ATTACHMENTS = 10;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
-
-const AttachmentIcon = ({ type }) => (type === 'video' ? <Film size={16} /> : <FileText size={16} />);
 
 /**
  * Edit one of the member's own posts: title, discipline, content, tags, sources and attachments.
@@ -76,19 +75,8 @@ export default function EditPostModal({ post, onClose }) {
         <label>Scientific source<textarea name="scientificReference" dir="auto" rows={3} defaultValue={post.scientific_reference || ''} placeholder="Paper title, journal, DOI and what it contributes" /></label>
       </div></details>
 
-      {(attachments.length > 0 || newFiles.length > 0) && <ul className="attachment-list" aria-label="Attachments">
-        {attachments.map(item => {
-          const removed = removedIds.includes(item.id);
-          return <li key={item.id} className={removed ? 'is-removed' : undefined}>
-            <span className="attachment-name">{item.type === 'image' ? <img className="attachment-thumb" src={item.url} alt="" /> : <AttachmentIcon type={item.type} />}<span>{item.name}{removed && <small> · will be removed</small>}</span></span>
-            <button type="button" className="icon-button" onClick={() => toggleRemoved(item.id)} aria-label={removed ? `Keep ${item.name}` : `Remove ${item.name}`} title={removed ? 'Keep' : 'Remove'}>{removed ? <Undo2 size={16} /> : <X size={16} />}</button>
-          </li>;
-        })}
-        {newFiles.map((file, index) => <li key={`${file.name}-${index}`}>
-          <span className="attachment-name"><Paperclip size={16} /><span>{file.name}<small> · new</small></span></span>
-          <button type="button" className="icon-button" aria-label={`Remove ${file.name}`} onClick={() => setNewFiles(previous => previous.filter((_, i) => i !== index))}><X size={16} /></button>
-        </li>)}
-      </ul>}
+      <AttachmentPreviews attachments={attachments} removedIds={removedIds} onToggleAttachment={toggleRemoved}
+        files={newFiles} onRemoveFile={index => setNewFiles(previous => previous.filter((_, i) => i !== index))} />
       {attachmentCount < MAX_ATTACHMENTS && <label className="upload-field"><Paperclip size={18} /><span>Add images, video, or a PDF<small>Up to 20 MB per file · {attachmentCount} of {MAX_ATTACHMENTS} attached</small></span><input type="file" accept="image/*,video/*,application/pdf" multiple onChange={selectFiles} /></label>}
 
       {error && <p className="form-error" role="alert">{error}</p>}

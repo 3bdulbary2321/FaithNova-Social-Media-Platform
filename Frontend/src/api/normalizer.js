@@ -27,25 +27,7 @@ function normalizeAuthor(author = {}) {
   };
 }
 
-function normalizeMedia(post) {
-  if (!Array.isArray(post.media)) return post.media || null;
-  const images = post.media.filter(m => m.media_type === 'image');
-  const videos = post.media.filter(m => m.media_type === 'video');
-  const docs = post.media.filter(m => m.media_type === 'document');
-
-  if (images.length) {
-    return { type: 'image', items: images.map(img => ({ url: img.file_path, alt: post.title })) };
-  }
-  if (videos.length) {
-    return { type: 'video', video: { title: post.title, url: videos[0].file_path } };
-  }
-  if (docs.length) {
-    return { type: 'pdf', document: { title: fileName(docs[0].file_path), downloadUrl: docs[0].file_path } };
-  }
-  return null;
-}
-
-/** Every attachment of a post, with its id, so the author can remove single files when editing. */
+/** Every attachment of a post (images, videos and documents), shown in the post and editable by its author. */
 function normalizeAttachments(post) {
   if (!Array.isArray(post.media)) return post.attachments || [];
   return post.media.map(item => ({ id: item.id, url: item.file_path, type: item.media_type, name: fileName(item.file_path) }));
@@ -73,7 +55,6 @@ export function normalizePost(post) {
     tags: Array.isArray(post.tags) ? post.tags : [],
     religiousReference: post.religious_reference ? { scripture: post.religious_reference } : null,
     scientificReference: post.scientific_reference ? { citation: post.scientific_reference } : null,
-    media: normalizeMedia(post),
     attachments: normalizeAttachments(post),
     stats: {
       likes: stats.likes_count ?? stats.likes ?? 0,

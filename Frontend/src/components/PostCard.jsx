@@ -1,10 +1,11 @@
 import Avatar from './Avatar';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, Atom, ThumbsUp, Lightbulb, MessageSquare, Share2, Bookmark, ShieldCheck, FileText, Check, Flag, ArrowUpRight, Trash2, Pencil } from 'lucide-react';
+import { BookOpen, Atom, ThumbsUp, Lightbulb, MessageSquare, Share2, Bookmark, ShieldCheck, Check, Flag, ArrowUpRight, Trash2, Pencil } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ReportModal from './ReportModal';
 import EditPostModal from './EditPostModal';
+import PostAttachments from './PostAttachments';
 import ConfirmDialog from './ConfirmDialog';
 import api from '../api/axios';
 
@@ -65,9 +66,7 @@ export default function PostCard({ post, expanded = false }) {
     <article className="post-card">
       <header className="post-header"><Link to={post.author.username ? `/profile/${post.author.username}` : `/post/${post.id}`} className="post-author"><Avatar src={post.author.avatar} name={post.author.name} /><div><strong>{post.author.name}{post.author.isVerified && <ShieldCheck size={14} aria-label="Verified" />}</strong><span>{post.author.roleBadge} <span aria-hidden="true">·</span> {post.timestamp}</span></div></Link><button className={`icon-button ${isSaved ? 'is-active' : ''}`} onClick={() => toggleBookmark(post.id)} aria-label={isSaved ? 'Remove from saved posts' : 'Save post'} aria-pressed={isSaved}><Bookmark size={19} fill={isSaved ? 'currentColor' : 'none'} /></button></header>
       <div className="post-body"><div className="post-meta"><Link to={`/?category=${encodeURIComponent(post.category)}`} className="discipline-label">{post.category}</Link><span>{readTime} min read</span></div><Heading dir="auto"><Link to={`/post/${post.id}`}>{post.title}</Link></Heading><p dir="auto" className={expanded ? "post-full-content" : "post-excerpt"}>{post.content}</p>{!expanded && <Link to={`/post/${post.id}`} className="read-discussion">Read discussion <ArrowUpRight size={15} /></Link>}
-        {post.media?.type === 'image' && <Link to={`/post/${post.id}`} className="post-media" aria-label={`Open ${post.title}`}>{post.media.items.slice(0, 2).map((item, index) => <img key={index} src={item.url} alt={item.alt || item.caption || 'Attached research image'} loading="lazy" />)}</Link>}
-        {post.media?.type === 'pdf' && <a href={expanded ? post.media.document.downloadUrl || undefined : `/post/${post.id}`} className="attachment-link" target={expanded && post.media.document.downloadUrl ? "_blank" : undefined} rel="noreferrer"><FileText size={20} /><span>{post.media.document.title}<small>{expanded ? post.media.document.downloadUrl ? "Open research document" : "Document preview · Download unavailable" : "Research document · View in discussion"}</small></span><ArrowUpRight size={16} /></a>}
-        {post.media?.type === 'video' && <div>{expanded && post.media.video.url ? <video controls preload="metadata" className="post-video" src={post.media.video.url} poster={post.media.video.poster} /> : <Link to={`/post/${post.id}`} className="attachment-link"><FileText size={20} /><span>{post.media.video.title}<small>{expanded ? "Presentation preview · Video unavailable" : "Presentation · View in discussion"}</small></span><ArrowUpRight size={16} /></Link>}</div>}
+        <PostAttachments attachments={post.attachments} title={post.title} expanded={expanded} />
         {(post.religiousReference || post.scientificReference) && <details className="post-references" open={expanded || undefined}><summary><BookOpen size={16} /><span>Sources & perspectives</span><span className="reference-count">{Number(Boolean(post.religiousReference)) + Number(Boolean(post.scientificReference))} references</span></summary><div className="reference-grid">{post.religiousReference && <section><h3><BookOpen size={15} />Faith perspective</h3><blockquote dir="auto">{post.religiousReference.scripture}</blockquote></section>}{post.scientificReference && <section><h3><Atom size={15} />Scientific perspective</h3><p dir="auto">{post.scientificReference.citation}</p></section>}</div></details>}
         {post.tags.length > 0 && <div className="post-tags">{post.tags.map(tag => <Link key={tag} dir="auto" to={`/?q=${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div>}
       </div>

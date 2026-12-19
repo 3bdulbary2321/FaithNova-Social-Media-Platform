@@ -61,7 +61,7 @@ export default function UserProfile() {
 
   const user = ownProfile ? { ...profile.user, ...currentUser } : profile.user;
   const { stats } = profile;
-  const visible = tab === 'media' ? profile.posts.filter(post => post.media) : profile.posts;
+  const visible = tab === 'media' ? profile.posts.filter(post => post.attachments.length > 0) : profile.posts;
 
   const share = async () => {
     if (!requireAuth()) return;
