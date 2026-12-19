@@ -1,9 +1,10 @@
 import Avatar from './Avatar';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, Atom, ThumbsUp, Lightbulb, MessageSquare, Share2, Bookmark, ShieldCheck, FileText, Check, Flag, ArrowUpRight, Trash2 } from 'lucide-react';
+import { BookOpen, Atom, ThumbsUp, Lightbulb, MessageSquare, Share2, Bookmark, ShieldCheck, FileText, Check, Flag, ArrowUpRight, Trash2, Pencil } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ReportModal from './ReportModal';
+import EditPostModal from './EditPostModal';
 import ConfirmDialog from './ConfirmDialog';
 import api from '../api/axios';
 
@@ -11,6 +12,7 @@ export default function PostCard({ post, expanded = false }) {
   const { user, bookmarkedIds, toggleBookmark, toggleReaction, showToast, requireAuth, deletePost } = useAuth();
   const navigate = useNavigate();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [editing, setEditing] = useState(false);
   const isOwnPost = Boolean(user?.id) && post.author.id === user.id;
   const [reaction, setReaction] = useState(post.user_reaction);
   const [counts, setCounts] = useState({ like: post.stats.likes, insightful: post.stats.insightfuls });
@@ -70,12 +72,13 @@ export default function PostCard({ post, expanded = false }) {
         {post.tags.length > 0 && <div className="post-tags">{post.tags.map(tag => <Link key={tag} dir="auto" to={`/?q=${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div>}
       </div>
       <footer className="post-actions"><div><button disabled={pending} className={reaction === 'like' ? 'is-active' : ''} aria-label={`Like post, ${counts.like} likes`} aria-pressed={reaction === 'like'} onClick={() => react('like')}><ThumbsUp size={17} /><span>{counts.like}</span></button><button disabled={pending} className={reaction === 'insightful' ? 'is-active' : ''} aria-label={`Mark insightful, ${counts.insightful} reactions`} aria-pressed={reaction === 'insightful'} onClick={() => react('insightful')}><Lightbulb size={17} /><span>{counts.insightful}</span><span className="action-label">Insightful</span></button><Link to={`/post/${post.id}#discussion`} aria-label="Read comments"><MessageSquare size={17} /><span>{post.stats.commentsCount || post.comments.length}</span></Link></div><div><button onClick={share} aria-label="Copy post link">{copied ? <Check size={17} /> : <Share2 size={17} />}</button>{isOwnPost
-          ? <button onClick={() => setConfirmingDelete(true)} aria-label="Delete post" title="Delete post" className="danger-action"><Trash2 size={16} /></button>
+          ? <><button onClick={() => setEditing(true)} aria-label="Edit post" title="Edit post"><Pencil size={16} /></button><button onClick={() => setConfirmingDelete(true)} aria-label="Delete post" title="Delete post" className="danger-action"><Trash2 size={16} /></button></>
           : <button onClick={() => { if (requireAuth()) setReportOpen(true); }} aria-label="Report post"><Flag size={16} /></button>}</div></footer>
       <ConfirmDialog open={confirmingDelete} onClose={() => setConfirmingDelete(false)} title="Delete this post?"
         message={`“${post.title}” and all of its comments, reactions and attachments will be permanently removed. This can’t be undone.`}
         confirmLabel="Delete post" busyLabel="Deleting…"
         onConfirm={async () => { await deletePost(post.id); if (expanded) navigate('/', { replace: true }); }} />
+      {editing && <EditPostModal post={post} onClose={() => setEditing(false)} />}
       {reportOpen && <ReportModal isOpen={reportOpen} onClose={() => setReportOpen(false)} targetType="post" targetTitle={post.title} onSubmitReport={report} />}
     </article>
   );

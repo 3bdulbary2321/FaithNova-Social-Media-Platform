@@ -376,6 +376,36 @@ export function AuthProvider({ children }) {
     showToast('Your post was deleted.', { type: 'info' });
   };
 
+  // Edit one of the member's own posts. The server re-runs the AI policy check on changed text,
+  // so an edited post can be held for review and leave the public feed.
+  const updatePost = async (postId, fields) => {
+    if (!requireAuth()) return { success: false, error: 'Please sign in to continue.' };
+    let response;
+    try {
+      response = await api.put(`/posts/${postId}`, fields, { timeout: 45000 });
+    } catch (error) {
+      const errors = error.response?.data?.errors;
+      const firstError = errors && Object.values(errors).flat()[0];
+      return { success: false, error: firstError || error.response?.data?.message || 'Could not save your changes. Please try again.' };
+    }
+
+    const updated = normalizePost(response.data.data);
+    const outcome = response.data.moderation?.outcome;
+    const hidden = outcome === 'remove' || outcome === 'review' || outcome === 'checking' || updated.status !== 'published';
+    const apply = list => (hidden
+      ? list.filter(p => p.id !== postId)
+      : list.map(p => (p.id === postId ? { ...updated, user_reaction: updated.user_reaction ?? p.user_reaction } : p)));
+    setPosts(apply);
+    setSavedPosts(apply);
+    // Let open pages that keep their own copy (profile, discussion) reload the post.
+    emitRealtime('feed', { type: 'post.updated', payload: { post_id: postId, author_id: updated.author.id } });
+
+    if (outcome === 'remove') showToast(response.data.message, { type: 'error' });
+    else if (hidden) showToast(response.data.message, { type: 'info' });
+    else showToast('Your changes were saved.');
+    return { success: true, post: updated, hidden };
+  };
+
   // Update profile handler (supports avatar file upload)
   const updateProfile = async (formData) => {
     if (!requireAuth()) return { success: false, error: 'Please sign in to continue.' };
@@ -560,6 +590,7 @@ export function AuthProvider({ children }) {
         resendRegistrationCode,
         logout,
         deletePost,
+        updatePost,
         updateProfile,
         completeOnboarding,
         notifications,
