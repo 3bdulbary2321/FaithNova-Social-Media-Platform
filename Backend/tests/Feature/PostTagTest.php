@@ -64,6 +64,11 @@ class PostTagTest extends TestCase
 
         $this->putJson("/api/posts/{$id}", ['tags' => []])->assertOk();
         $this->assertSame(0, Post::find($id)->tags()->count());
+
+        // A multipart edit form cannot send an empty array, so it sends an empty field to clear the tags.
+        $this->putJson("/api/posts/{$id}", ['tags' => ['Origins']])->assertOk();
+        $this->post("/api/posts/{$id}", ['tags' => ''], ['Accept' => 'application/json'])->assertOk();
+        $this->assertSame(0, Post::find($id)->tags()->count());
     }
 
     public function test_posts_are_searchable_by_tag_and_tag_count_is_limited(): void

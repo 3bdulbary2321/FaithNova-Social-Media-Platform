@@ -271,6 +271,67 @@ class Phase3PostAndCategoryTest extends TestCase
             ->assertJsonPath('data.title', 'Revised Title');
     }
 
+    public function test_owner_can_remove_and_add_attachments_when_editing(): void
+    {
+        Storage::fake('public');
+
+        $post = Post::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'title' => 'Post with attachments',
+            'content' => 'Has a chart that will be replaced.',
+            'status' => 'published',
+        ]);
+        $oldPath = UploadedFile::fake()->image('old.jpg')->storeAs('posts', 'old.jpg', 'public');
+        $oldMedia = PostMedia::create(['post_id' => $post->id, 'file_path' => $oldPath, 'media_type' => 'image']);
+
+        $otherPost = Post::create([
+            'user_id' => $this->otherUser->id,
+            'category_id' => $this->category->id,
+            'title' => 'Someone else',
+            'content' => 'Their attachment must survive.',
+            'status' => 'published',
+        ]);
+        $otherMedia = PostMedia::create(['post_id' => $otherPost->id, 'file_path' => 'posts/theirs.jpg', 'media_type' => 'image']);
+
+        $response = $this->actingAs($this->user)->post("/api/posts/{$post->id}", [
+            'remove_media' => [$oldMedia->id, $otherMedia->id],
+            'media' => [UploadedFile::fake()->create('paper.pdf', 100, 'application/pdf')],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data.media')
+            ->assertJsonPath('data.media.0.media_type', 'document');
+
+        $this->assertDatabaseMissing('post_media', ['id' => $oldMedia->id]);
+        Storage::disk('public')->assertMissing($oldPath);
+        $this->assertDatabaseHas('post_media', ['id' => $otherMedia->id, 'post_id' => $otherPost->id]);
+    }
+
+    public function test_editing_cannot_exceed_the_attachment_limit(): void
+    {
+        Storage::fake('public');
+
+        $post = Post::create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'title' => 'Full gallery',
+            'content' => 'Already holds the maximum number of files.',
+            'status' => 'published',
+        ]);
+        foreach (range(1, 10) as $number) {
+            PostMedia::create(['post_id' => $post->id, 'file_path' => "posts/{$number}.jpg", 'media_type' => 'image']);
+        }
+
+        $this->actingAs($this->user)->post("/api/posts/{$post->id}", [
+            'media' => [UploadedFile::fake()->image('extra.jpg')],
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['media']);
+
+        $this->assertSame(10, $post->media()->count());
+    }
+
     /**
      * Test post deletion cleans up physical storage files.
      */

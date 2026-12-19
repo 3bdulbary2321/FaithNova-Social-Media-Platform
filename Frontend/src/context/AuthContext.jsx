@@ -376,13 +376,14 @@ export function AuthProvider({ children }) {
     showToast('Your post was deleted.', { type: 'info' });
   };
 
-  // Edit one of the member's own posts. The server re-runs the AI policy check on changed text,
-  // so an edited post can be held for review and leave the public feed.
-  const updatePost = async (postId, fields) => {
+  // Edit one of the member's own posts, given as FormData so new attachments can be uploaded
+  // (sent as POST: PHP does not read uploaded files from a PUT). The server re-runs the AI policy
+  // check on changed text, so an edited post can be held for review and leave the public feed.
+  const updatePost = async (postId, formData) => {
     if (!requireAuth()) return { success: false, error: 'Please sign in to continue.' };
     let response;
     try {
-      response = await api.put(`/posts/${postId}`, fields, { timeout: 45000 });
+      response = await api.post(`/posts/${postId}`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 });
     } catch (error) {
       const errors = error.response?.data?.errors;
       const firstError = errors && Object.values(errors).flat()[0];

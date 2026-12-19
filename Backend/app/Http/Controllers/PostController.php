@@ -11,6 +11,7 @@ use App\Services\AiPostModeration;
 use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -174,27 +175,7 @@ class PostController extends Controller
 
             $post->syncTagNames($validated['tags'] ?? []);
 
-            if ($request->hasFile('media')) {
-                foreach ($request->file('media') as $file) {
-                    $mime = (string) $file->getMimeType();
-                    if (str_starts_with($mime, 'image/')) {
-                        $mediaType = 'image';
-                    } elseif (str_starts_with($mime, 'video/')) {
-                        $mediaType = 'video';
-                    } else {
-                        $mediaType = 'document';
-                    }
-
-                    $filename = 'post_'.$post->id.'_'.uniqid().'.'.$file->getClientOriginalExtension();
-                    $path = $file->storeAs('posts', $filename, 'public');
-
-                    PostMedia::create([
-                        'post_id' => $post->id,
-                        'file_path' => $path,
-                        'media_type' => $mediaType,
-                    ]);
-                }
-            }
+            $this->storeMedia($post, $request->file('media', []));
 
             return $post;
         });
@@ -230,39 +211,29 @@ class PostController extends Controller
         $validated = $request->validated();
 
         // Only staff may change a post's status, otherwise an author could republish a post held for review.
-        $attributes = collect($validated)->except($user->isModerator() ? ['media', 'tags'] : ['media', 'status', 'tags'])->toArray();
+        $attributes = collect($validated)->except($user->isModerator() ? ['media', 'remove_media', 'tags'] : ['media', 'remove_media', 'status', 'tags'])->toArray();
 
-        DB::transaction(function () use ($request, $attributes, $validated, $post) {
+        $removedFiles = [];
+        DB::transaction(function () use ($request, $attributes, $validated, $post, &$removedFiles) {
             $post->update($attributes);
 
-            // Tags live in their own table, so the post observer does not see them change.
-            if (array_key_exists('tags', $validated) && $post->syncTagNames($validated['tags'] ?? []) && $post->status === 'published') {
+            // Tags and attachments live in their own tables, so the post observer does not see them change.
+            $tagsChanged = array_key_exists('tags', $validated) && $post->syncTagNames($validated['tags'] ?? []);
+
+            // Only the post's own attachments can be removed: ids of other posts' files are ignored.
+            $removed = $post->media()->whereIn('id', $validated['remove_media'] ?? [])->get();
+            $removedFiles = $removed->pluck('file_path')->all();
+            PostMedia::whereKey($removed->modelKeys())->delete();
+
+            $added = $this->storeMedia($post, $request->file('media', []));
+
+            if (($tagsChanged || $removed->isNotEmpty() || $added > 0) && $post->status === 'published') {
                 Realtime::feed('post.updated', ['post_id' => $post->id, 'author_id' => $post->user_id]);
             }
-
-            // Handle additional media uploads if provided
-            if ($request->hasFile('media')) {
-                foreach ($request->file('media') as $file) {
-                    $mime = (string) $file->getMimeType();
-                    if (str_starts_with($mime, 'image/')) {
-                        $mediaType = 'image';
-                    } elseif (str_starts_with($mime, 'video/')) {
-                        $mediaType = 'video';
-                    } else {
-                        $mediaType = 'document';
-                    }
-
-                    $filename = 'post_'.$post->id.'_'.uniqid().'.'.$file->getClientOriginalExtension();
-                    $path = $file->storeAs('posts', $filename, 'public');
-
-                    PostMedia::create([
-                        'post_id' => $post->id,
-                        'file_path' => $path,
-                        'media_type' => $mediaType,
-                    ]);
-                }
-            }
         });
+
+        // Delete the files only once the database change is committed.
+        $this->deleteStoredFiles($removedFiles);
 
         // Re-check the text when a member edits it, so an approved post cannot be swapped for spam later.
         $moderation = ['outcome' => 'skipped', 'score' => null, 'reason' => null];
@@ -279,6 +250,48 @@ class PostController extends Controller
             'data' => new PostResource($post),
             'moderation' => $this->moderationSummary($moderation),
         ]);
+    }
+
+    /**
+     * Save uploaded files on the public disk and attach them to the post.
+     *
+     * @param  array<int, UploadedFile>  $files
+     * @return int The number of files attached.
+     */
+    protected function storeMedia(Post $post, array $files): int
+    {
+        foreach ($files as $file) {
+            $mime = (string) $file->getMimeType();
+            $mediaType = match (true) {
+                str_starts_with($mime, 'image/') => 'image',
+                str_starts_with($mime, 'video/') => 'video',
+                default => 'document',
+            };
+
+            $filename = 'post_'.$post->id.'_'.uniqid().'.'.$file->getClientOriginalExtension();
+
+            PostMedia::create([
+                'post_id' => $post->id,
+                'file_path' => $file->storeAs('posts', $filename, 'public'),
+                'media_type' => $mediaType,
+            ]);
+        }
+
+        return count($files);
+    }
+
+    /**
+     * Delete attachment files kept on the public disk. External URLs (seeded demo media) are left alone.
+     *
+     * @param  array<int, string>  $paths
+     */
+    protected function deleteStoredFiles(array $paths): void
+    {
+        foreach ($paths as $path) {
+            if (! str_starts_with($path, 'http://') && ! str_starts_with($path, 'https://')) {
+                Storage::disk('public')->delete($path);
+            }
+        }
     }
 
     /**
@@ -325,12 +338,7 @@ class PostController extends Controller
             ], 403);
         }
 
-        // Clean up physically stored media files
-        foreach ($post->media as $mediaItem) {
-            if (! str_starts_with($mediaItem->file_path, 'http://') && ! str_starts_with($mediaItem->file_path, 'https://')) {
-                Storage::disk('public')->delete($mediaItem->file_path);
-            }
-        }
+        $this->deleteStoredFiles($post->media->pluck('file_path')->all());
 
         $post->delete();
 

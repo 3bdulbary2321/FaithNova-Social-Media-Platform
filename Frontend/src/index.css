@@ -349,6 +349,11 @@ body:has(dialog[open]) { overflow: hidden; }
 .attachment-list { list-style: none; }
 .attachment-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; border-bottom: 1px solid var(--line); }
 .attachment-list li span { overflow-wrap: anywhere; min-width: 0; }
+.attachment-list .attachment-name { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.attachment-thumb { width: 36px; height: 36px; flex: none; object-fit: cover; border-radius: 6px; }
+.attachment-list li.is-removed .attachment-name { color: var(--muted); }
+.attachment-list li.is-removed .attachment-name > span { text-decoration: line-through; }
+.attachment-list li.is-removed .attachment-thumb { opacity: .4; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--line); padding-top: 20px; }
 .form-error { padding: 12px 14px; border-radius: 8px; background: #fff0f2; color: #9f2344; font-size: 13px; }
 .dark .form-error { background: #3b202c; color: #ffb9cc; }

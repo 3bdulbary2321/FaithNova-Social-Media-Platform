@@ -45,6 +45,12 @@ function normalizeMedia(post) {
   return null;
 }
 
+/** Every attachment of a post, with its id, so the author can remove single files when editing. */
+function normalizeAttachments(post) {
+  if (!Array.isArray(post.media)) return post.attachments || [];
+  return post.media.map(item => ({ id: item.id, url: item.file_path, type: item.media_type, name: fileName(item.file_path) }));
+}
+
 /**
  * Normalizes a post from the Laravel API into the shape expected by React components.
  */
@@ -68,6 +74,7 @@ export function normalizePost(post) {
     religiousReference: post.religious_reference ? { scripture: post.religious_reference } : null,
     scientificReference: post.scientific_reference ? { citation: post.scientific_reference } : null,
     media: normalizeMedia(post),
+    attachments: normalizeAttachments(post),
     stats: {
       likes: stats.likes_count ?? stats.likes ?? 0,
       insightfuls: stats.insightfuls_count ?? stats.insightfuls ?? 0,
