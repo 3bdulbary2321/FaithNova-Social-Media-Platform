@@ -79,8 +79,9 @@ export default function AuthForm({ mode = 'login', onSuccess }) {
     {verification && <EmailCodeStep email={verification.email} initialResendIn={verification.resendIn} onSuccess={onSuccess} onChangeEmail={() => setVerification(null)} />}
     {/* The details form stays mounted while the code is checked, so "Change details" brings back what was typed. */}
     <div className="auth-details" hidden={Boolean(verification)}>
-      <GoogleSignIn onSuccess={onSuccess} disabled={busy} />
-      <div className="auth-divider"><span>or continue with email</span></div>
+      {/* Google sign-in is offered on the sign-in form only; new accounts register with email. */}
+      {!registering && <><GoogleSignIn onSuccess={onSuccess} disabled={busy} />
+        <div className="auth-divider"><span>or continue with email</span></div></>}
       <form key={mode} className="editor-form" onSubmit={submit}>
         {registering && <><label>Full name<input name="name" autoComplete="name" required maxLength={100} /></label><label>Username<input name="username" autoComplete="username" pattern="[a-zA-Z0-9_]+" minLength={3} maxLength={30} required /></label><label>Institution <span className="optional">Optional</span><input name="institution" autoComplete="organization" placeholder="University or organization" /></label></>}
         <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
