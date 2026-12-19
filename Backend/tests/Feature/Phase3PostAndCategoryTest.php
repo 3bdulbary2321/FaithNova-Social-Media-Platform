@@ -241,7 +241,8 @@ class Phase3PostAndCategoryTest extends TestCase
         Sanctum::actingAs($this->user);
         $responseUnreacted = $this->getJson("/api/posts/{$post->id}");
         $responseUnreacted->assertStatus(200)
-            ->assertJsonPath('data.user_reaction', null);
+            ->assertJsonPath('data.user_reaction', null)
+            ->assertJsonPath('data.created_at_human', $post->created_at->diffForHumans());
     }
 
     /**

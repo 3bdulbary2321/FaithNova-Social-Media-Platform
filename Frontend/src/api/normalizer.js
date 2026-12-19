@@ -7,6 +7,8 @@ const ROLE_LABELS = { admin: 'Admin', moderator: 'Moderator', user: 'Member' };
 
 const roleLabel = role => ROLE_LABELS[role] || ROLE_LABELS.user;
 const isStaff = role => role === 'admin' || role === 'moderator';
+/** The label shown beside a name: only staff get one, regular members are shown by name alone. */
+const roleBadge = role => (isStaff(role) ? roleLabel(role) : '');
 const fileName = url => decodeURIComponent((url || '').split('?')[0].split('/').pop() || '') || 'Attached document';
 
 /**
@@ -21,7 +23,7 @@ function normalizeAuthor(author = {}) {
     handle: author.username ? `@${author.username}` : '',
     avatar: author.avatar || '',
     role,
-    roleBadge: roleLabel(role),
+    roleBadge: roleBadge(role),
     isVerified: isStaff(role),
     institution: author.institution || '',
   };
@@ -96,7 +98,7 @@ export function normalizeUser(rawUser) {
     username,
     handle: username ? `@${username}` : '',
     title: roleLabel(rawUser.role),
-    roleBadge: roleLabel(rawUser.role),
+    roleBadge: roleBadge(rawUser.role),
     institution: rawUser.institution || '',
     email: rawUser.email || '',
     // Answers from the welcome slides; the raw values are kept so forms are not prefilled with display defaults.

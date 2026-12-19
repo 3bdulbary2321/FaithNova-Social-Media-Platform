@@ -104,7 +104,7 @@ export default function UserProfile() {
           : <button className={`button ${following ? '' : 'primary'}`} disabled={followBusy} aria-pressed={following} onClick={toggleFollow}>{following ? <><UserCheck size={15} />Following</> : <><UserPlus size={15} />Follow</>}</button>}
       </div></div>
       <h1>{user.name}</h1>
-      <p className="profile-handle">{user.handle} · {user.roleBadge}</p>
+      <p className="profile-handle">{[user.handle, user.roleBadge].filter(Boolean).join(' · ')}</p>
       {user.bio && <p className="profile-bio">{user.bio}</p>}
       <div className="profile-meta">
         {user.institution && <span><Building2 size={15} />{user.institution}</span>}

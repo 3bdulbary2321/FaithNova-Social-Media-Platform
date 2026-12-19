@@ -42,6 +42,7 @@ class PostResource extends JsonResource
                 'ai_checked_at' => $this->ai_checked_at?->toISOString(),
             ]),
             'created_at' => $this->created_at?->toISOString(),
+            'created_at_human' => $this->created_at?->diffForHumans(),
             'updated_at' => $this->updated_at?->toISOString(),
             'author' => new UserResource($this->whenLoaded('user')),
             'category' => new CategoryResource($this->whenLoaded('category')),
