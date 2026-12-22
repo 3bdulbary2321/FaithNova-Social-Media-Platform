@@ -1,0 +1,55 @@
+name: Report tests
+
+# Runs only when started by hand from the Actions tab. It does not change any code.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit to test (default is the version described in the report, 29 Nov 2026)
+        default: b1115e31ea1581e5ce5f40d028c651da936c7c86
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Back-end tests (PHPUnit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, fileinfo, pdo_sqlite, sqlite3, openssl, curl, zip, intl, bcmath, sodium
+          coverage: none
+      - name: Show tested commit
+        run: git log -1 --format='%H %ad %s' --date=short
+      - name: Install packages from composer.lock
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      - name: Run tests
+        run: php artisan test
+
+  frontend:
+    name: Front-end tests (Node)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run tests
+        run: node --test src/utils/feed.test.js
